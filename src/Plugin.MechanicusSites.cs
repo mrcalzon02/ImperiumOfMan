@@ -219,7 +219,16 @@ namespace ImperiumOfMan
 
                 venusGroup.SpaceObjects.Add(moon);
                 container._orbitRings = [.. container.OrbitRings, ring];
-                container._spaceObjects = [.. spaceObjects, moon];
+
+                // Preserve the native planet/satellite sequence. Appending a satellite
+                // to the global array places it after Saturn's moons in flat list views.
+                // Insert after the last existing member of the Venus group, rather
+                // than changing IDs, parent records or the physical orbit.
+                int venusEnd = Array.FindLastIndex(spaceObjects, body =>
+                    body.ID == "venus" || Data.SpaceObjects.GetRecord(body.ID)?.ParentId == "venus");
+                var orderedBodies = spaceObjects.ToList();
+                orderedBodies.Insert(venusEnd + 1, moon);
+                container._spaceObjects = orderedBodies.ToArray();
                 spaceObjects = container.SpaceObjects;
             }
         }

@@ -410,7 +410,16 @@ namespace ImperiumOfMan
                     string.IsNullOrWhiteSpace(entry.Value)) continue;
                 string id = entry.Key.Substring(prefix.Length, entry.Key.Length - prefix.Length - suffix.Length);
                 aliases["location." + id + suffix] = entry.Value;
-                if (prefix == body) aliases["orbit." + id + suffix] = entry.Value;
+                if (prefix == body)
+                {
+                    aliases["orbit." + id + suffix] = entry.Value;
+                    // The orbital panel may resolve a caption under the spaceobject
+                    // namespace instead of the ordinary body-name key. Use the
+                    // registered name as a compact fallback, without replacing an
+                    // existing authored orbit caption.
+                    aliases[body + id + ".orbit"] = entry.Value;
+                    aliases[body + id + ".orbitname"] = entry.Value;
+                }
             }
             foreach (var alias in aliases)
                 if (!target.ContainsKey(alias.Key)) target.Add(alias.Key, alias.Value);
