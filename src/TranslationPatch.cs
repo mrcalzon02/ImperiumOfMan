@@ -260,6 +260,15 @@ namespace ImperiumOfMan
         internal static void AddAugmentationSlot(string id, string name) =>
             English["woundslot." + id + ".name"] = name;
 
+        internal static void AddMagnumCampaignIdentity(string faction, string alliance)
+        {
+            English["faction." + faction + ".name"] = "Magnum";
+            English["faction." + faction + ".shortdesc"] = "Independent mercenary company";
+            English["faction." + faction + ".desc"] = "The Magnum and its company, pursuing an appeal against the declaration of heresy.";
+            English["alliance." + alliance + ".name"] = "Magnum";
+            English["alliance." + alliance + ".subName"] = "Mercenary company";
+        }
+
         internal static void AddChaosFaction(string faction, string alliance)
         {
             English["faction." + faction + ".name"] = "Chaos Undivided";

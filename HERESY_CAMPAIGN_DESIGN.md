@@ -1,6 +1,6 @@
 # The Writ of Heresy — native integration contract
 
-**Stage:** Authored mission catalog, player-only identity and progression rules committed; native adapter not yet enabled. This is not a released or playable campaign.
+**Stage:** Native preview adapter implemented in source. Requires an explicit `enable-heresy-preview.txt` marker in the mod directory; no normal release activation. Native compilation and headed acceptance remain required.
 
 After completing The Inner Writ (mission 20), the Magnum is officially declared heretical. Missions 21–30 must present **Magnum vs Imperium**. Magnum is a player identity, not another NPC corporation: no economy, fleet, station claims, technology simulation, diplomacy or autonomous questlines. Use the new Magnum emblem for the player side; the actual Imperial faction retains its existing emblem and world identity.
 
@@ -35,3 +35,10 @@ After completing The Inner Writ (mission 20), the Magnum is officially declared 
 - Build against the installed Quasimorph assemblies; verify the ten native mission records, presentation, correct hostile units, extraction rules, retry, existing saves, old campaign and Chaos compatibility on headed runner.
 - Run pure progression harness; check icon at actual small and large sizes; build and inspect actual package before publication.
 - Do not release until the runtime adapter and final mission objective are verified.
+
+## Native preview adapter (second increment)
+
+- `src/Plugin.HeresyCampaign.cs` stages the ten native story definitions and an emblem-backed disabled Magnum descriptor, with a detached `Faction` object available only by its explicit ID. Never add an autonomous Magnum faction. The native generator only needs the beneficiary's faction type for naming; equipment and hostile spawn tables are independently specified. Evidence: private runner's reviewed `MGSC.MissionFactory`, `MGSC.MissionSystem`, `MGSC.DungeonBuilder`, `MGSC.Faction`, and `MGSC.SpaceGameMode` metadata from mission API run 45831181826 and native run 46128276617.
+- Preview uses the native generated layouts, story-only Imperial detachments, fixed tier equipment and distinct hostile rosters. Ordinary Imperial contracts are blocked at launch, not globally rewritten. Deleted target sites may relocate to an existing station on the original body; an unrelated story mission is never overwritten. If no station on that body is available, the mission waits; further UI feedback/fallback requires native validation.
+- The native finish pipeline remains responsible for cargo, cloning and save behavior. Heresy-specific completion bypasses the normal faction reputation/questline/claim path and writes the dossier flags only after success; the Titan raid requires both the Chaplain kill and a transmitted deposition. The Chaplain role reuses the existing Golden Paladin equipment. No custom corruption cues.
+- The preview source does not yet implement distinct custom interior profiles, guaranteed final deck count, Imperial trade restrictions, or a dedicated issuer portrait per office. The icon and matchup use native descriptors and the title; actual native mission card rendering and lookup binding need headed verification. A marker-enabled save must not be loaded with the marker absent until tested migration is added. Do not publish a marker-enabled build to Steam.

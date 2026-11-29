@@ -85,6 +85,7 @@ namespace ImperiumOfMan
                 RegisterOrdoXenosPatrol();
                 RegisterGreyKnightsPatrols();
                 RegisterGoldenPaladinPatrol();
+                RegisterHeresyPreview(context.ModContentPath);
                 RegisterChaosGarrisons();
                 RegisterFactionDrops();
                 RegisterChaosRewards();

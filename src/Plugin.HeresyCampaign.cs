@@ -1,0 +1,387 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Runtime.CompilerServices;
+using HarmonyLib;
+using MGSC;
+using UnityEngine;
+
+namespace ImperiumOfMan
+{
+    public static partial class Plugin
+    {
+        // Explicit opt-in, not part of the ordinary release. Remove only after headed acceptance.
+        private const string HeresyPreviewMarker = "enable-heresy-preview.txt";
+        private const string MagnumAlliance = "iom_magnum_alliance";
+        private const string HeresyNoBramfatura = "No_Bramfatura";
+        private static bool _heresyPreview;
+        private static readonly ConditionalWeakTable<Factions, Faction> DetachedMagnum = new();
+        private static readonly Dictionary<string, HeresyMission> HeresyDefinitions =
+            HeresyCampaign.Missions.ToDictionary(m => m.Id, StringComparer.Ordinal);
+
+        private static HeresyMission HeresyDefinition(Mission mission) =>
+            _heresyPreview && mission?.IsStoryMission == true &&
+            HeresyDefinitions.TryGetValue(mission.StoryId, out var definition) ? definition : null;
+
+        private static string HeresyEvidenceItem(HeresyMission m) => m.Id + "_evidence";
+        private static string HeresyRoster(int tier) => "iom_heresy_hostile_tier_" + tier;
+        private static string DepositionSecured => HeresyCampaign.ChaplainRole + "_deposition_secured";
+
+        private static void RegisterHeresyPreview(string contentPath)
+        {
+            if (!File.Exists(Path.Combine(contentPath, HeresyPreviewMarker))) return;
+            // The native factory uses the beneficiary's type for mission names; the native UI
+            // and completion code also resolve its ID. Supply a detached object on explicit lookup.
+            // Do not append Magnum to the live faction collection or its AI questline.
+            var lookup = AccessTools.Method(typeof(Factions), "Get", new[] { typeof(string), typeof(bool) });
+            if (lookup == null || lookup.ReturnType != typeof(Faction))
+            {
+                Debug.LogWarning("[Cvar_ImperiumOfMan] Heresy preview unavailable: Factions.Get(string,bool) not resolved");
+                return;
+            }
+            var emblem = ReadItemSprite("magnum_faction_icon", null);
+            if (emblem == null)
+            {
+                Debug.LogWarning("[Cvar_ImperiumOfMan] Heresy preview unavailable: Magnum emblem missing");
+                return;
+            }
+            var descriptor = ScriptableObject.CreateInstance<FactionDescriptor>();
+            descriptor.name = "MagnumCampaignFaction";
+            descriptor._bigIcon = descriptor._smallIcon = emblem;
+            descriptor._bigVersusBeneficiary = descriptor._bigVersusVictim = emblem;
+            descriptor._smallVersusBeneficiary = descriptor._smallVersusVictim = emblem;
+            var alliance = ScriptableObject.CreateInstance<AllianceDescriptor>();
+            alliance.name = "MagnumCampaignAlliance";
+            alliance._normalIcon = alliance._hoverIcon = emblem;
+            var portrait = ScriptableObject.CreateInstance<PortraitDescriptor>();
+            portrait.name = "Magnum company transmission";
+            portrait._normalSprite = emblem;
+            StageRecord(Data.Alliances, MagnumAlliance, new AllianceRecord
+            {
+                Id = MagnumAlliance, ContentDescriptor = alliance, DefaultFactionType = FactionType.Corp,
+                AllowStrife = false, TradeFactionLists = []
+            });
+            StageDescriptor("alliances", MagnumAlliance, alliance);
+            StageRecord(Data.Factions, HeresyCampaign.PlayerIdentity, new FactionRecord
+            {
+                Id = HeresyCampaign.PlayerIdentity, ContentDescriptor = descriptor,
+                Enabled = false, InitialPower = 0, InitialTechLevel = 1,
+                FactionType = FactionType.Corp, AllianceType = MagnumAlliance,
+                SpawnMissionChance = 0, InitialPlayerReputation = 0, GuardCreatureId = PdfRole,
+                CEOGuardCreatureId = CadianRole, AgentCreatureId = "manager",
+                UseGeneralRewards = false, CanBeTraded = false, CanBeCaptured = false, ItemDropCategories = []
+            });
+            StageDescriptor("factions", HeresyCampaign.PlayerIdentity, descriptor);
+            string portraitId = "faction_" + HeresyCampaign.PlayerIdentity;
+            StageRecord(Data.Portraits, portraitId, new ConfigTableRecord { Id = portraitId, ContentDescriptor = portrait });
+            StageDescriptor("portraits", portraitId, portrait);
+
+            RegisterImperialRole(HeresyCampaign.ChaplainRole, "security", "Chaplain of Titan",
+                GoldenSword, GoldenHelm, GoldenCuirass, GoldenGreaves, GoldenSabatons, GoldenWard);
+
+            foreach (var definition in HeresyCampaign.Missions)
+            {
+                var m = definition;
+                int tier = m.MaximumTier;
+                if (m.Objective is HeresyObjective.Recover or HeresyObjective.Hunt)
+                {
+                    var evidence = CloneItem<TrashRecord>(HeresyEvidenceItem(m), "quest_fresco_data", tier, 0, null);
+                    evidence.Categories = [];
+                    evidence.MaxStack = 1;
+                    RegisterItem("trash", evidence, m.Evidence, "Sealed evidence for the Magnum's appeal.");
+                }
+                var (condition, parameters) = m.Objective switch
+                {
+                    HeresyObjective.Recover => (WinCondition.ItemInInventoryById, new List<string> { HeresyEvidenceItem(m), "1" }),
+                    HeresyObjective.Sabotage => (WinCondition.KillObstacle, new List<string> { m.Target, "1" }),
+                    HeresyObjective.Escort => (WinCondition.EscortVIP, new List<string> { m.Target }),
+                    HeresyObjective.Hunt => (WinCondition.KillMonster, new List<string> { m.Target, "1" }),
+                    _ => throw new InvalidOperationException("Unknown heresy objective " + m.Objective)
+                };
+                StageRecord(Data.StoryMissions, m.Id, new StoryMissionRecord
+                {
+                    Id = m.Id, StationId = m.Station, BeneficiaryFactionId = HeresyCampaign.PlayerIdentity,
+                    VictimFactionId = ItemCategory, QuestlineOwnerId = HeresyCampaign.PlayerIdentity,
+                    PrizeItems = [], WinCondition = condition, WinConditionParameters = parameters,
+                    AddTriggersOnCompletion = [], MinTechLevel = tier, ShownDifficulty = tier,
+                    FactionIdsByStages = [], ItemsPointsByStages = [], MonsterPointsByStages = [],
+                    ItemsRequirement = [], ItemsRequirementAny = []
+                });
+                Registrations.Add(() =>
+                {
+                    string title = m.Title + " — Magnum vs Imperium";
+                    string briefing = m.IssuerLabel + "\n\n" + m.Briefing;
+                    TranslationPatch.AddCampaignQuest(m.Id, title, briefing, m.Task,
+                        m.Report, "The Writ of Heresy (" + (m.Number - 20) + "/10) · " + m.Matchup);
+                    TranslationPatch.AddCampaignDeckNames(m.Id, m.EntryDeck, m.MiddleDeck, m.FinalDeck);
+                });
+            }
+            Registrations.Add(() =>
+            {
+                TranslationPatch.AddMagnumCampaignIdentity(HeresyCampaign.PlayerIdentity, MagnumAlliance);
+                RegisterHeresyRosters();
+                // Patch the exact resolved lookup only after all dependent records are registered.
+                new Harmony(HarmonyId).Patch(lookup, prefix: new HarmonyMethod(
+                    AccessTools.Method(typeof(Plugin), nameof(ResolveDetachedMagnum))));
+                _heresyPreview = true;
+                Debug.Log("[Cvar_ImperiumOfMan] Heresy preview registered: ten native story records");
+            });
+        }
+
+        private static bool ResolveDetachedMagnum(object __instance, string __0, ref Faction __result)
+        {
+            if (!_heresyPreview || __0 != HeresyCampaign.PlayerIdentity || __instance is not Factions factions)
+                return true;
+            __result = DetachedMagnum.GetValue(factions, _ => Faction.Create(HeresyCampaign.PlayerIdentity));
+            return false;
+        }
+
+        private static void RegisterHeresyRosters()
+        {
+            // Use dedicated tables so current station ownership and faction technology cannot
+            // silently replace an authored garrison with a corporation or a higher-tier army.
+            var specialists = new (int Tier, string Leader, string Member)[]
+            {
+                (3, SubductorRole, VigilantRole), (3, IceMarksmanRole, IceRiflemanRole),
+                (3, LegionSupportRole, LegionRiflemanRole), (4, DropSpotterRole, DropRiflemanRole),
+                (5, CombatEngineerRole, SiegeRiflemanRole), (6, ScionSpecialistRole, ScionRiflemanRole),
+                (7, VanguardRole, RangerRole), (8, FlamerSisterRole, BattleSisterRole),
+                (9, InterrogatorRole, PistoleerRole), (10, PaladinRole, ArmsmanRole),
+                (10, PaladinGunnerRole, ArmsmanRole), (11, GoldenPaladinRole, ArmsmanRole)
+            };
+            for (int tier = 2; tier <= GoldenTier; tier++)
+            {
+                string table = HeresyRoster(tier);
+                Data.LocationUnitDrop.AddRecord(table, CreateUnitDrop(tier, 2, 3, 54, null, PdfRole));
+                Data.LocationUnitDrop.AddRecord(table, CreateUnitDrop(tier, 1, 2, 95, CadianRole, PdfRole));
+                foreach (var formation in specialists.Where(f => f.Tier == tier))
+                {
+                    var squad = CreateUnitDrop(tier, 1, 1, FormationPatrolPoints, formation.Leader, formation.Member);
+                    squad.Weight = 30;
+                    Data.LocationUnitDrop.AddRecord(table, squad);
+                }
+            }
+        }
+
+        [Hook(ModHookType.AfterSpaceLoaded)]
+        public static void KeepMagnumOutsideFactionSimulation(IModContext context)
+        {
+            if (!_heresyPreview) return;
+            var factions = context.State.Get<Factions>();
+            // Disabled records should not create active factions. Defensively remove any
+            // materialized instance on load; the detached lookup remains available.
+            if (factions.Values.RemoveAll(f => f.Id == HeresyCampaign.PlayerIdentity) > 0)
+            {
+                CacheSystem.CacheFactionRelations(context.State.Get<FactionCachedData>(), factions);
+                Debug.LogWarning("[Cvar_ImperiumOfMan] Removed simulated Magnum instance; using detached presentation identity");
+            }
+        }
+
+        private static bool HasHeresyDeclaration(StoryTriggers triggers) =>
+            _heresyPreview && HeresyCampaign.BlocksOrdinaryImperialContracts(triggers.IsPassed);
+
+        [Hook(ModHookType.SpaceUpdateAfterGameLoop)]
+        public static void OfferHeresyCampaign(IModContext context)
+        {
+            if (!_heresyPreview) return;
+            var state = context.State;
+            var triggers = state.Get<StoryTriggers>();
+            var travel = state.Get<TravelMetadata>();
+            if (travel.IsInBramfatura || travel.IsInTravel) return;
+            var factions = state.Get<Factions>();
+            var imperium = factions.Get(ItemCategory, logMissing: false);
+            if (imperium == null || !factions.IsEnabledFaction(imperium)) return;
+            if (HeresyCampaign.CanDeclare(triggers.IsPassed))
+                triggers.Pass(HeresyCampaign.Declaration);
+            if (HeresyCampaign.CanCountermand(triggers.IsPassed))
+                triggers.Pass(HeresyCampaign.Countermand);
+            var definition = HeresyCampaign.Next(triggers.IsPassed);
+            if (definition == null) return;
+            var missions = state.Get<Missions>();
+            // Keep the current mission (including a failed/evacuated attempt) available.
+            if (missions.Values.Any(m => m.IsStoryMission && m.StoryId == definition.Id)) return;
+            var stations = state.Get<Stations>();
+            var station = stations.Get(definition.Station, logMissing: false);
+            if (station == null)
+            {
+                // A deleted campaign location must not be forcibly resurrected or conquered.
+                // Move its investigative office to another existing installation on that body.
+                var original = Data.Stations.GetRecord(definition.Station);
+                if (original == null) return;
+                station = stations.Values.Where(s => s.SpaceObjectId == original.SpaceObjectId &&
+                        !missions.Values.Any(m => m.IsStoryMission && m.StationId == s.Id))
+                    .OrderByDescending(s => s.OwnerFactionId == ItemCategory)
+                    .ThenBy(s => s.Id, StringComparer.Ordinal).FirstOrDefault();
+            }
+            if (station == null || missions.Values.Any(m => m.StationId == station.Id && m.IsStoryMission)) return;
+            var mission = BuildHeresyRaid(state, station, definition);
+            if (mission == null) return;
+            if (missions.Values.Any(m => m.StationId == station.Id))
+                MissionSystem.RemoveMission(missions, station.Id);
+            missions.Values.Add(mission);
+            if (travel.CurrentSpaceObject == station.SpaceObjectId && UI.IsShowing<SpaceHudScreen>())
+                UI.Get<SpaceHudScreen>().RefreshUIOnArrival(travel.CurrentSpaceObject);
+            Debug.Log("[Cvar_ImperiumOfMan] Heresy mission offered | " + definition.Id + " | " + station.Id);
+        }
+
+        private static Mission BuildHeresyRaid(State state, Station station, HeresyMission m)
+        {
+            var record = Data.StoryMissions.GetRecord(m.Id);
+            var template = Data.ProcMissionTemplates.GetRecord(station.Record.MissionTemplateId);
+            var sponsor = state.Get<Factions>().Get(HeresyCampaign.PlayerIdentity, logMissing: false);
+            if (record == null || template == null || sponsor == null) return null;
+            int tier = m.MaximumTier;
+            var now = state.Get<SpaceTime>().Time;
+            var mission = new Mission
+            {
+                IsStoryMission = true, StoryId = m.Id, StationId = station.Id,
+                BeneficiaryFactionId = HeresyCampaign.PlayerIdentity, VictimFactionId = ItemCategory,
+                CreationTime = now, ExpireTime = now.AddYears(100),
+                BramfaturaId = HeresyNoBramfatura, StagesNameId = m.Id, MinTechLevel = tier,
+                MissionDifficulty = m.Number == 30 ? 5 : Math.Min(4, Math.Max(2, (tier + 2) / 3)),
+                WorldStructure = new GameWorldStructure(), BeneficiaryReputationDelta = 0, VictimReputationDelta = 0,
+                ProcMissionType = m.Objective switch
+                {
+                    HeresyObjective.Recover => ProceduralMissionType.Espionage,
+                    HeresyObjective.Sabotage => ProceduralMissionType.Sabotage,
+                    HeresyObjective.Escort => ProceduralMissionType.Escort,
+                    _ => ProceduralMissionType.Elimination
+                }
+            };
+            mission.WinCondition.Init(record);
+            var factory = state.Get<MissionFactory>();
+            factory.GenerateProceduralStructure(mission, template, sponsor, ItemCategory, HeresyRoster(tier));
+            var preset = state.Get<Difficulty>().Preset;
+            var garrisons = FormationPatrols.Where(f => f.Tier == tier).ToArray();
+            int stageIndex = 0;
+            foreach (var entry in mission.LocationPlans.OrderBy(e => e.Key, StringComparer.Ordinal))
+            {
+                var plan = entry.Value;
+                plan.AlliesPointsMult = 0f;
+                plan.AlliesTechLevel = -1;
+                if (!entry.Key.StartsWith("stage", StringComparison.Ordinal)) continue;
+                plan.ItemsPointsLimit = Mathf.RoundToInt((160 + 55 * tier) * preset.ItemPoints);
+                plan.MonstersPointsLimit = Mathf.RoundToInt((360 + 110 * tier) * preset.MonsterPoints);
+                // Existing formation patch guarantees one specialist formation in each deck.
+                if (garrisons.Length > 0) plan.MonstersTableIds.Add(garrisons[stageIndex++ % garrisons.Length].GarrisonTable);
+            }
+            if (m.Objective == HeresyObjective.Hunt)
+            {
+                var final = mission.WorldStructure.FindLastStage();
+                if (final == null || !mission.LocationPlans.TryGetValue(final.ID, out var plan)) return null;
+                plan.AdditionalItemIdsDrop.Add(HeresyEvidenceItem(m));
+            }
+            return mission;
+        }
+
+        // Both native equipment-lookup overloads otherwise clamp to the live Imperial
+        // technology, which would make an early mission spawn endgame troops.
+        [HarmonyPatch]
+        private static class PinHeresyEnemyTech
+        {
+            private static IEnumerable<System.Reflection.MethodBase> TargetMethods() =>
+                typeof(MissionSystem).GetMethods().Where(m => m.Name == nameof(MissionSystem.GetFactionEquipmentId) &&
+                    m.GetParameters().Length == 5);
+            private static void Postfix(Mission mission, ref string factionEquipmentId, ref int baseTechLevel)
+            {
+                var definition = HeresyDefinition(mission);
+                if (definition == null) return;
+                factionEquipmentId = ItemCategory;
+                baseTechLevel = definition.MaximumTier;
+            }
+        }
+
+        [HarmonyPatch(typeof(SpaceGameMode), "StartMission")]
+        private static class RequireHeresyEligibility
+        {
+            private static bool Prefix(Mission mission, State ____state, ref bool ____finished)
+            {
+                if (!_heresyPreview || mission == null) return true;
+                var triggers = ____state.Get<StoryTriggers>();
+                var definition = HeresyDefinition(mission);
+                bool blocked = definition != null
+                    ? !HeresyCampaign.CanLaunch(definition.Id, triggers.IsPassed)
+                    : !mission.IsStoryMission && mission.BeneficiaryFactionId == ItemCategory && HasHeresyDeclaration(triggers);
+                if (!blocked) return true;
+                ____finished = false;
+                UI.BackToDefault();
+                UI.Chain<AlertDialogWindow>().Invoke(w => w.Configure(
+                    "Imperial commissions are suspended until the declaration of heresy is countermanded.")).Show();
+                return false;
+            }
+        }
+
+        [Hook(ModHookType.DungeonUpdateAfterGameLoop)]
+        public static void TransmitChaplainDeposition(IModContext context)
+        {
+            if (!_heresyPreview) return;
+            var state = context.State;
+            var raid = state.Get<RaidMetadata>();
+            if (raid.RaidType != RaidType.StoryMission || raid.CustomCounters.ContainsKey(DepositionSecured)) return;
+            var definition = HeresyDefinition(state.Get<Missions>().Get(raid));
+            if (definition?.Objective != HeresyObjective.Hunt) return;
+            var player = state.Get<Creatures>().Player;
+            if (player == null || player.CreatureData.Health.Dead) return;
+            string item = HeresyEvidenceItem(definition);
+            if (player.CreatureData.Inventory.GetSpecificItemCount(item) < 1) return;
+            player.CreatureData.Inventory.RemoveSpecificItem(item, 1);
+            raid.CustomCounters[DepositionSecured] = 1;
+            Debug.Log("[Cvar_ImperiumOfMan] Chaplain deposition secured for this raid");
+        }
+
+        [HarmonyPatch(typeof(MissionSystem), nameof(MissionSystem.ProcessFinishedDungeonData))]
+        private static class ValidateHeresyExtraction
+        {
+            private static void Prefix(Missions missions, RaidMetadata raidMetadata, DungeonFinishedData finishedData,
+                StoryTriggers storyTriggers)
+            {
+                if (!_heresyPreview || finishedData.Reason != GameFinishedReason.MissionFinished) return;
+                var definition = HeresyDefinition(missions.Get(raidMetadata));
+                if (definition == null) return;
+                bool objective = raidMetadata.WinCondition.WinConditionsPassed;
+                bool evidence = definition.Objective != HeresyObjective.Hunt ||
+                    raidMetadata.CustomCounters.ContainsKey(DepositionSecured);
+                if (!HeresyCampaign.CanRecordEvidence(definition.Id, objective, evidence, true, storyTriggers.IsPassed))
+                    raidMetadata.WinCondition.SetWinConditionPassed(false);
+            }
+        }
+
+        // Native MissionFinishedByPlayer clamps reputation and can wipe trade relations.
+        // Native raid processing still runs (cargo, clones, save, UI, finished-story marker).
+        // Only the heresy-specific faction/economic side effects are replaced.
+        [HarmonyPatch(typeof(MissionSystem), nameof(MissionSystem.MissionFinishedByPlayer))]
+        private static class AvoidHeresyFactionSideEffects
+        {
+            private static bool Prefix(Missions missions, Mission mission)
+            {
+                if (HeresyDefinition(mission) == null) return true;
+                missions.Values.Remove(mission);
+                return false;
+            }
+        }
+
+        [HarmonyPatch(typeof(StorySystem), nameof(StorySystem.MissionFinished))]
+        private static class AdvanceHeresyAfterExtraction
+        {
+            private static bool Prefix(StoryTriggers storyTriggers, RaidMetadata raidMetadata, Mission mission,
+                bool success)
+            {
+                var definition = HeresyDefinition(mission);
+                if (definition == null) return true;
+                bool evidence = definition.Objective != HeresyObjective.Hunt ||
+                    raidMetadata.CustomCounters.ContainsKey(DepositionSecured);
+                if (success && HeresyCampaign.CanRecordEvidence(definition.Id,
+                    raidMetadata.WinCondition.WinConditionsPassed, evidence, true, storyTriggers.IsPassed))
+                {
+                    storyTriggers.Pass(definition.EvidenceTrigger);
+                    if (HeresyCampaign.CanCountermand(storyTriggers.IsPassed))
+                        storyTriggers.Pass(HeresyCampaign.Countermand);
+                    Debug.Log("[Cvar_ImperiumOfMan] Heresy evidence verified | " + definition.Id);
+                }
+                // No native questline owner advancement, relation changes, or claims.
+                return false;
+            }
+        }
+    }
+}
