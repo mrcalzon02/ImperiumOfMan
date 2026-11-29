@@ -139,8 +139,9 @@ namespace ImperiumOfMan
                 [3368, 3370, 1520], [3375, 1521, 3527]),
             new("crown_without_sun_alternate_route", "Ebon Crown sallyport and gatehouse controls", (66, 81, 18, 8), (Direction.Left, Direction.Down),
                 "-++-+", "-+---", [1532, 3524], [1525, 1529], [2398, 2391], [3378, 2396, 1527, 3526, 2039],
-                [1523, 3523, 3376], [1522, 2389, 2395])
+                [1523, 3523, 3376], [1522, 2389, 2395]),
 
+            // Magnum 21–30: Imperial investigation routes.
             new("condemnation", "Hesperia detention and dispatch precinct", (64, 58, 14, 7), (Direction.Right, Direction.Up),
                 "++-++", "-+-++", [3440, 3442], [3443, 951], [1006, 370], [1024, 3444, 3445, 3450, 3558],
                 [3441, 952, 995], [3448, 3449, 3545]),

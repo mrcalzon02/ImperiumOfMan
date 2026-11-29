@@ -13,6 +13,7 @@ namespace ImperiumOfMan
     {
         // Explicit opt-in, not part of the ordinary release. Remove only after headed acceptance.
         private const string HeresyPreviewMarker = "enable-heresy-preview.txt";
+        private const string HeresyFixtureEnvironment = "IOM_HERESY_FIXTURE";
         private const string MagnumAlliance = "iom_magnum_alliance";
         private const string HeresyNoBramfatura = "No_Bramfatura";
         private static bool _heresyPreview;
@@ -33,12 +34,12 @@ namespace ImperiumOfMan
         private static void RegisterHeresyPreview(string contentPath)
         {
             string marker = Path.Combine(contentPath, HeresyPreviewMarker);
-            if (!File.Exists(marker)) return;
-            // The runner may opt into a disposable slot-2 fixture without completing the old arc.
-            // Ordinary preview activation still requires genuine Inner Writ completion.
-            string previewMode = File.ReadAllText(marker).Trim();
-            if (previewMode.Length != 0 && previewMode != "fixture-slot-2") return;
-            _heresyFixtureOnly = previewMode == "fixture-slot-2";
+            // The headed runner supplies the fixture flag ONLY to its owned process.
+            // The ordinary installed mod never receives this environment variable.
+            _heresyFixtureOnly = Environment.GetEnvironmentVariable(HeresyFixtureEnvironment) == "fixture-slot-2";
+            if (!_heresyFixtureOnly && !File.Exists(marker)) return;
+            // A disk marker can enable the real preview but never skip the prerequisite.
+            if (!_heresyFixtureOnly && File.ReadAllText(marker).Trim().Length != 0) return;
             // The native factory uses the beneficiary's type for mission names; the native UI
             // and completion code also resolve its ID. Supply a detached object on explicit lookup.
             // Do not append Magnum to the live faction collection or its AI questline.
@@ -322,6 +323,7 @@ namespace ImperiumOfMan
             private static bool Prefix(Mission mission, State ____state, ref bool ____finished)
             {
                 if (!_heresyPreview || mission == null) return true;
+                if (_heresyFixtureOnly && ____state.Get<SavedGameMetadata>().Slot != 2) return true;
                 var triggers = ____state.Get<StoryTriggers>();
                 var definition = HeresyDefinition(mission);
                 bool blocked = definition != null
