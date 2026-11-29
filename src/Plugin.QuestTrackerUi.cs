@@ -131,7 +131,14 @@ namespace ImperiumOfMan
                 _tab.pivot = new Vector2(1, .5f);
                 _tab.sizeDelta = new Vector2(52, 132);
                 _tab.anchoredPosition = new Vector2(-2, 0);
-                Button(_tab, "QUESTS", Open);
+                var tabLabel = Button(_tab, "QUESTS", Open);
+                // The narrow screen-edge tab must retain a readable word, not wrap each letter.
+                tabLabel.rectTransform.anchorMin = tabLabel.rectTransform.anchorMax = new Vector2(.5f, .5f);
+                tabLabel.rectTransform.pivot = new Vector2(.5f, .5f);
+                tabLabel.rectTransform.anchoredPosition = Vector2.zero;
+                tabLabel.rectTransform.sizeDelta = new Vector2(124, 44);
+                tabLabel.rectTransform.localRotation = Quaternion.Euler(0, 0, 90);
+                tabLabel.enableWordWrapping = false;
                 _panel = Stretch(transform, "Quest tracker panel", 8, 8, 8, 8);
                 Paint(_panel, Background);
                 Outline(_panel, Border);
@@ -408,7 +415,13 @@ namespace ImperiumOfMan
                 Text(At(rect, "State", 52, rect.sizeDelta.y - 20, 138, 18),
                     (complete ? "✓ " : "") + StateName(state), 11, bright ? Accent : TextColor);
                 var hover = rect.gameObject.AddComponent<QuestTrackerHover>();
-                hover.Enter = () => _hover.text = entry.Definition.Title + " · " + entry.State.Reason;
+                hover.Enter = () =>
+                {
+                    var conditions = entry.Definition.RequirementGroups.SelectMany(g => g.Requirements)
+                        .Where(c => entry.State.Truth(c.Id) != QuestRequirementTruth.Met)
+                        .Take(2).Select(c => (entry.State.Truth(c.Id) == QuestRequirementTruth.Unmet ? "Unmet: " : "Unknown: ") + c.Label);
+                    _hover.text = string.Join(" · ", new[] { entry.Definition.Title, entry.State.Reason }.Concat(conditions));
+                };
                 hover.Exit = () => _hover.text = "";
             }
 

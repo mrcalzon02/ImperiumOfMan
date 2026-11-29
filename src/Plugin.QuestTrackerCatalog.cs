@@ -78,7 +78,7 @@ namespace ImperiumOfMan
                             }
                             info.Groups.Add(new(QuestRequirementMode.Any, alternatives.ToArray()));
                         }
-                        info.Requirement("standing", "Imperial campaign standing: at least +25 with " + QuestFactionName(factionId),
+                        info.Requirement("standing", "Campaign standing: at least +25 with " + QuestFactionName(factionId),
                             QuestRequirementKind.Reputation, HasCampaignStanding(faction));
                         if (CampaignRoutes.TryGetValue(id, out var route))
                             info.Requirement("route", alternate ? "Alternate route selected" : "Standard route selected",
@@ -138,23 +138,22 @@ namespace ImperiumOfMan
                 {
                     string id = record.Id;
                     // Native IDs may include punctuation beyond public provider IDs.
-                    // Preserve the real native key; use a safe local identifier for the DTO.
-                    string local = "story";
+                    // Preserve the real native key and the registered provider alias, if present.
                     known.TryGetValue(id, out var info);
                     augments.TryGetValue(id, out var supplement);
                     var ext = supplement?.Definition;
-                    if (supplement != null) used.Add(supplement.Key);
+                    string local = ext?.Id ?? "story";
                     string faction = record.BeneficiaryFactionId;
                     string station = offered.TryGetValue(id, out var mission) ? mission.StationId : record.StationId;
                     string rewards = string.Join(", ", (record.PrizeItems ?? new List<string>())
                         .Select(item => QuestLabel("item." + item + ".name", item)));
                     var definition = new QuestDefinition(local, QuestLabel("story." + id + ".name", id),
-                        factionId: faction, campaign: ext?.Campaign ?? info?.Campaign ?? QuestFactionName(faction),
-                        issuer: ext?.Issuer ?? info?.Issuer, stationId: station,
+                        factionId: faction, campaign: !string.IsNullOrEmpty(ext?.Campaign) ? ext.Campaign : info?.Campaign ?? QuestFactionName(faction),
+                        issuer: !string.IsNullOrEmpty(ext?.Issuer) ? ext.Issuer : info?.Issuer, stationId: station,
                         objective: QuestLabel("story." + id + ".objective0", QuestLabel("story." + id + ".desc", "")),
                         details: ext?.Details, rewards: rewards, nativeStoryId: id,
                         opponentFactionId: record.VictimFactionId, iconFactionId: ext?.IconFactionId,
-                        order: ext?.Order ?? info?.Order ?? 0,
+                        order: ext != null && ext.Order > 0 ? ext.Order : info?.Order ?? 0,
                         requirements: ext != null ? ext.RequirementGroups : info?.Groups);
                     QuestDisplayStatus status = supplement?.State.Status ?? info?.Status ?? QuestDisplayStatus.Unknown;
                     string reason = supplement?.State.Reason ?? info?.Reason ?? "Native activation conditions not exposed by the tracker.";
@@ -173,6 +172,7 @@ namespace ImperiumOfMan
                     { status = QuestDisplayStatus.Blocked; reason = "Target station is not currently available."; }
                     result.Add(new QuestTrackerEntry(QuestTrackerApi.NativeKey(id), supplement?.ProviderId ?? "native",
                         definition, new QuestState(local, status, reason, truth)));
+                    if (supplement != null) used.Add(supplement.Key);
                 }
                 catch (ArgumentException error)
                 {
