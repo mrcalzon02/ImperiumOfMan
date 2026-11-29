@@ -1,0 +1,517 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using HarmonyLib;
+using MGSC;
+using TMPro;
+using UnityEngine;
+using UnityEngine.EventSystems;
+using UnityEngine.UI;
+using ImperiumOfMan.QuestTracking;
+
+namespace ImperiumOfMan
+{
+    public static partial class Plugin
+    {
+        private static QuestTrackerWindow _questTrackerWindow;
+        private static int _questTrackerClosedFrame = -1;
+
+        [HarmonyPatch(typeof(MagnumModuleTechTreeWindow), "RefreshGrid")]
+        private static class BindQuestTrackerToResearch
+        {
+            private static void Postfix(MagnumModuleTechTreeWindow __instance, string ____moduleId)
+            {
+                var lifecycle = __instance.GetComponent<QuestTrackerOwner>();
+                bool eligible = QuestTrackerEnabled && (____moduleId == CommsModule || ____moduleId == "research" ||
+                    ____moduleId == OccultModule);
+                if (!eligible)
+                {
+                    if (lifecycle != null) lifecycle.Configure(false);
+                    return;
+                }
+                if (lifecycle == null) lifecycle = __instance.gameObject.AddComponent<QuestTrackerOwner>();
+                lifecycle.Configure(true);
+            }
+        }
+
+        private sealed class QuestTrackerOwner : MonoBehaviour
+        {
+            private bool _eligible;
+            internal void Configure(bool enabled)
+            {
+                _eligible = enabled;
+                if (enabled && gameObject.activeInHierarchy) Ensure();
+                else Release();
+            }
+            private void OnEnable() { if (_eligible) Ensure(); }
+            private void OnDisable() => Release();
+            private void OnDestroy() => Release();
+            private void Ensure()
+            {
+                if (_questTrackerWindow != null && _questTrackerWindow.Owner == this) return;
+                if (_questTrackerWindow != null) RemoveQuestTracker();
+                var root = new GameObject("Imperium Quest Tracker", typeof(RectTransform), typeof(Canvas),
+                    typeof(CanvasScaler), typeof(GraphicRaycaster));
+                var canvas = root.GetComponent<Canvas>();
+                canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+                canvas.sortingOrder = 29010;
+                root.GetComponent<CanvasScaler>().uiScaleMode = CanvasScaler.ScaleMode.ConstantPixelSize;
+                _questTrackerWindow = root.AddComponent<QuestTrackerWindow>();
+                _questTrackerWindow.Initialize(this);
+            }
+            private void Release()
+            {
+                if (_questTrackerWindow != null && _questTrackerWindow.Owner == this) RemoveQuestTracker();
+            }
+        }
+
+        private static void RemoveQuestTracker()
+        {
+            if (_questTrackerWindow == null) return;
+            var window = _questTrackerWindow;
+            _questTrackerWindow = null;
+            window.Close();
+            UnityEngine.Object.Destroy(window.gameObject);
+        }
+
+        [HarmonyPatch(typeof(MGSC.UI), nameof(MGSC.UI.Process))]
+        private static class QuestTrackerInputOwnership
+        {
+            private static bool Prefix(ref bool interruptProcessing)
+            {
+                if ((_questTrackerWindow == null || !_questTrackerWindow.Expanded) && _questTrackerClosedFrame != Time.frameCount)
+                    return true;
+                interruptProcessing = true;
+                return false;
+            }
+        }
+
+        private sealed class QuestTrackerHover : MonoBehaviour, IPointerEnterHandler, IPointerExitHandler
+        {
+            internal Action Enter, Exit;
+            public void OnPointerEnter(PointerEventData e) => Enter?.Invoke();
+            public void OnPointerExit(PointerEventData e) => Exit?.Invoke();
+        }
+
+        private sealed class QuestTrackerWindow : MonoBehaviour
+        {
+            private const int PageSize = 120;
+            private static readonly Color Background = new Color32(10, 14, 12, 248),
+                Recess = new Color32(4, 10, 8, 250), Border = new Color32(58, 121, 102, 255),
+                TextColor = new Color32(151, 191, 144, 255), Accent = new Color32(255, 253, 184, 255);
+            internal QuestTrackerOwner Owner { get; private set; }
+            internal bool Expanded => _expanded;
+            private bool _expanded;
+            private RectTransform _panel, _tab, _graphContent, _graphView, _detailContent;
+            private ScrollRect _graphScroll, _detailScroll;
+            private TextMeshProUGUI _count, _hover, _factionLabel, _statusLabel, _detail;
+            private TMP_InputField _search;
+            private IReadOnlyList<QuestTrackerEntry> _catalog = Array.Empty<QuestTrackerEntry>();
+            private readonly Dictionary<string, string> _canonicalKeys = new(StringComparer.Ordinal);
+            private int _page, _factionIndex, _statusIndex;
+            private string _selected;
+            private string[] _factions = { "" };
+            private float _zoom = 1f, _nextRefresh;
+            private long _lastRevision;
+            private string _signature;
+            private GameObject _oldSelection;
+            private TMP_FontAsset _font;
+            private int _screenWidth, _screenHeight;
+
+            internal void Initialize(QuestTrackerOwner owner)
+            {
+                Owner = owner;
+                _font = Localization.GetActualFont();
+                if (EventSystem.current == null)
+                {
+                    gameObject.AddComponent<EventSystem>();
+                    gameObject.AddComponent<StandaloneInputModule>();
+                }
+                _tab = Make(transform, "Quest tracker tab", new Vector2(1, .31f), new Vector2(1, .31f));
+                _tab.pivot = new Vector2(1, .5f);
+                _tab.sizeDelta = new Vector2(52, 132);
+                _tab.anchoredPosition = new Vector2(-2, 0);
+                Button(_tab, "QUESTS", Open);
+                _panel = Stretch(transform, "Quest tracker panel", 8, 8, 8, 8);
+                Paint(_panel, Background);
+                Outline(_panel, Border);
+                Text(At(_panel, "Title", 12, 4, 250, 34), "QUEST CHAINS", 22, Accent);
+                Button(Right(_panel, "Close", 8, 8, 74, 30), "CLOSE", Close);
+                Button(Right(_panel, "Refresh", 88, 8, 82, 30), "REFRESH", () => Refresh(true));
+                Button(Right(_panel, "Zoom out", 176, 8, 36, 30), "-", () => Zoom(.8f));
+                Button(Right(_panel, "Zoom in", 218, 8, 36, 30), "+", () => Zoom(1.25f));
+                _count = Text(Right(_panel, "Count", 260, 8, 210, 30), "", 13, TextColor);
+                BuildSearch();
+                _factionLabel = Button(At(_panel, "Faction", 224, 45, 200, 31), "ALL FACTIONS", () =>
+                { _factionIndex = (_factionIndex + 1) % _factions.Length; _page = 0; Draw(false); });
+                _statusLabel = Button(At(_panel, "Status", 432, 45, 150, 31), "ALL STATES", () =>
+                { _statusIndex = (_statusIndex + 1) % 5; _page = 0; Draw(false); });
+                Button(Right(_panel, "Next page", 8, 45, 68, 31), "NEXT", () => { _page++; Draw(false); });
+                Button(Right(_panel, "Previous page", 82, 45, 68, 31), "PREV", () => { _page = Math.Max(0, _page - 1); Draw(false); });
+                _hover = Text(Stretch(_panel, "Hover help", 12, 8, 12, 0), "", 14, TextColor);
+                _hover.rectTransform.anchorMin = new Vector2(0, 0);
+                _hover.rectTransform.anchorMax = new Vector2(1, 0);
+                _hover.rectTransform.offsetMin = new Vector2(12, 6);
+                _hover.rectTransform.offsetMax = new Vector2(-12, 34);
+                var graph = Make(_panel, "Graph", new Vector2(0, 0), new Vector2(.72f, 1));
+                graph.offsetMin = new Vector2(10, 41); graph.offsetMax = new Vector2(-5, -85);
+                _graphScroll = Scroll(graph, true, true, out _graphView, out _graphContent);
+                var detail = Make(_panel, "Inspector", new Vector2(.72f, 0), new Vector2(1, 1));
+                detail.offsetMin = new Vector2(2, 41); detail.offsetMax = new Vector2(-10, -85);
+                _detailScroll = Scroll(detail, false, true, out _, out _detailContent);
+                _detail = Text(Stretch(_detailContent, "Quest details", 12, 10, 12, 10), "", 15, TextColor);
+                _detail.alignment = TextAlignmentOptions.TopLeft;
+                _detail.overflowMode = TextOverflowModes.Overflow;
+                _panel.gameObject.SetActive(false);
+                Scale();
+            }
+
+            private void BuildSearch()
+            {
+                var root = At(_panel, "Search quests", 12, 45, 204, 31);
+                Paint(root, Recess); Outline(root, Border);
+                _search = root.gameObject.AddComponent<TMP_InputField>();
+                var viewport = Stretch(root, "Search viewport", 7, 3, 7, 3);
+                viewport.gameObject.AddComponent<RectMask2D>();
+                var input = Text(Stretch(viewport, "Search text", 0, 0, 0, 0), "", 14, TextColor);
+                input.enableWordWrapping = false;
+                input.overflowMode = TextOverflowModes.Overflow;
+                var hint = Text(Stretch(viewport, "Hint", 0, 0, 0, 0), "FIND QUEST", 14, TextColor);
+                _search.textViewport = viewport;
+                _search.textComponent = input;
+                _search.placeholder = hint;
+                _search.targetGraphic = root.GetComponent<Image>();
+                _search.lineType = TMP_InputField.LineType.SingleLine;
+                _search.richText = false;
+                _search.onValueChanged.AddListener(_ => { _page = 0; Draw(false); });
+            }
+
+            private void Open()
+            {
+                if (!QuestTrackerEnabled) return;
+                _oldSelection = EventSystem.current?.currentSelectedGameObject;
+                _expanded = true;
+                _tab.gameObject.SetActive(false);
+                _panel.gameObject.SetActive(true);
+                Refresh(true);
+            }
+
+            internal void Close()
+            {
+                if (!_expanded) return;
+                _expanded = false;
+                _search?.DeactivateInputField();
+                if (_panel != null) _panel.gameObject.SetActive(false);
+                if (_tab != null) _tab.gameObject.SetActive(true);
+                _questTrackerClosedFrame = Time.frameCount;
+                if (EventSystem.current != null)
+                    EventSystem.current.SetSelectedGameObject(_oldSelection != null && _oldSelection.activeInHierarchy ? _oldSelection : null);
+            }
+
+            private void Scale()
+            {
+                _screenWidth = Screen.width; _screenHeight = Screen.height;
+                GetComponent<CanvasScaler>().scaleFactor = Mathf.Max(.35f, Mathf.Min(Screen.width / 1280f, Screen.height / 720f));
+            }
+
+            private void Update()
+            {
+                if (Owner == null || !Owner.gameObject.activeInHierarchy || !QuestTrackerEnabled)
+                { RemoveQuestTracker(); return; }
+                if (_screenWidth != Screen.width || _screenHeight != Screen.height) Scale();
+                if (!_expanded) return; // no quest enumeration, polling or graph work while collapsed
+                if (Input.GetKeyDown(KeyCode.Escape)) { Close(); return; }
+                if (Input.GetKeyDown(KeyCode.F) && (Input.GetKey(KeyCode.LeftControl) || Input.GetKey(KeyCode.RightControl)))
+                    _search.ActivateInputField();
+                if (Time.unscaledTime >= _nextRefresh)
+                {
+                    _nextRefresh = Time.unscaledTime + 2f;
+                    Refresh(false);
+                }
+            }
+
+            private void Refresh(bool force)
+            {
+                if (!_expanded) return;
+                try
+                {
+                    var catalog = BuildQuestTrackerCatalog();
+                    long revision = QuestTrackerApi.Revision;
+                    string signature = string.Join("\n", catalog.Select(q => q.Key + "|" + q.State.Status + "|" +
+                        q.State.Reason + "|" + string.Join(",", q.State.Requirements.OrderBy(x => x.Key).Select(x => x.Key + "=" + x.Value))));
+                    if (!force && revision == _lastRevision && signature == _signature) return;
+                    _lastRevision = revision; _signature = signature; _catalog = catalog;
+                    _canonicalKeys.Clear();
+                    foreach (var q in catalog)
+                    {
+                        _canonicalKeys[q.Key] = q.Key;
+                        if (q.ProviderId != "native" && !string.IsNullOrEmpty(q.Definition.NativeStoryId))
+                            _canonicalKeys[QuestTrackerApi.CustomKey(q.ProviderId, q.Definition.Id)] = q.Key;
+                    }
+                    string oldFaction = _factions[Math.Min(_factionIndex, _factions.Length - 1)];
+                    _factions = new[] { "" }.Concat(_catalog.Select(q => q.Definition.FactionId)
+                        .Where(s => !string.IsNullOrEmpty(s)).Distinct(StringComparer.Ordinal)
+                        .OrderBy(QuestFactionName, StringComparer.OrdinalIgnoreCase)).ToArray();
+                    _factionIndex = Math.Max(0, Array.IndexOf(_factions, oldFaction));
+                    Draw(!force);
+                }
+                catch (Exception error)
+                {
+                    _hover.text = "Quest tracker data unavailable. Refresh to retry.";
+                    Debug.LogWarning("[Cvar_ImperiumOfMan] Quest tracker refresh: " + error.Message);
+                }
+            }
+
+            private static string StateName(QuestDisplayStatus s) => s switch
+            {
+                QuestDisplayStatus.AlternateNotSelected => "Alternate not selected",
+                QuestDisplayStatus.Eligible => "Eligible / not offered",
+                _ => s.ToString()
+            };
+
+            private bool StateMatches(QuestDisplayStatus s) => _statusIndex switch
+            {
+                1 => s is QuestDisplayStatus.Available or QuestDisplayStatus.Active or QuestDisplayStatus.Eligible,
+                2 => s == QuestDisplayStatus.Completed,
+                3 => s is QuestDisplayStatus.Locked or QuestDisplayStatus.Blocked or QuestDisplayStatus.AlternateNotSelected,
+                4 => s == QuestDisplayStatus.Unknown,
+                _ => true
+            };
+
+            private string ResolveKey(string key) => _canonicalKeys.TryGetValue(key, out var value) ? value : key;
+
+            private void Draw(bool preserve)
+            {
+                if (!_expanded) return;
+                var previous = _graphScroll.normalizedPosition;
+                string filter = _factions[Math.Min(_factionIndex, _factions.Length - 1)];
+                string search = _search.text ?? "";
+                var all = _catalog.Where(q => (filter.Length == 0 || q.Definition.FactionId == filter) &&
+                    StateMatches(q.State.Status) && (search.Length == 0 || (q.Definition.Title + " " + q.Definition.Campaign +
+                    " " + QuestStationName(q.Definition.StationId)).IndexOf(search, StringComparison.OrdinalIgnoreCase) >= 0))
+                    .OrderBy(q => QuestFactionName(q.Definition.FactionId), StringComparer.OrdinalIgnoreCase)
+                    .ThenBy(q => q.Definition.Campaign, StringComparer.Ordinal)
+                    .ThenBy(q => q.Definition.Order == 0 ? int.MaxValue : q.Definition.Order)
+                    .ThenBy(q => q.Definition.Title, StringComparer.OrdinalIgnoreCase).ThenBy(q => q.Key, StringComparer.Ordinal).ToArray();
+                int pages = Math.Max(1, (all.Length + PageSize - 1) / PageSize);
+                _page = Math.Max(0, Math.Min(_page, pages - 1));
+                _factionLabel.text = filter.Length == 0 ? "ALL FACTIONS" : QuestFactionName(filter);
+                _statusLabel.text = new[] { "ALL STATES", "AVAILABLE / ELIGIBLE", "COMPLETED", "LOCKED / BLOCKED", "UNKNOWN" }[_statusIndex];
+                _count.text = all.Length + "/" + _catalog.Count + " quests · " + (_page + 1) + "/" + pages;
+                foreach (Transform child in _graphContent)
+                { child.gameObject.SetActive(false); Destroy(child.gameObject); }
+                var page = all.Skip(_page * PageSize).Take(PageSize).ToArray();
+                if (page.Length == 0)
+                {
+                    _graphContent.sizeDelta = new Vector2(400, 180);
+                    Text(At(_graphContent, "Empty", 12, 12, 350, 40), "No quests match this filter.", 16, TextColor);
+                    ShowDetails(null); return;
+                }
+                var byKey = page.ToDictionary(q => q.Key, StringComparer.Ordinal);
+                var groups = page.Select(q => q.Definition.FactionId + "|" + q.Definition.Campaign).Distinct(StringComparer.Ordinal).ToArray();
+                var nodes = page.Select(q => new CraftingGraphLayout.Node
+                {
+                    Key = q.Key, SortKey = q.Definition.Title,
+                    Group = Array.IndexOf(groups, q.Definition.FactionId + "|" + q.Definition.Campaign),
+                    Column = q.Definition.Order > 0 ? q.Definition.Order : 0,
+                    Width = 194, Height = 64
+                }).ToList();
+                var nodeMap = nodes.ToDictionary(n => n.Key, StringComparer.Ordinal);
+                var edges = new List<CraftingGraphLayout.Edge>();
+                var optional = new HashSet<string>(StringComparer.Ordinal);
+                var dedup = new HashSet<string>(StringComparer.Ordinal);
+                foreach (var q in page)
+                    foreach (var group in q.Definition.RequirementGroups)
+                        foreach (var condition in group.Requirements)
+                        {
+                            string from = ResolveKey(condition.RelatedQuestKey);
+                            if (from == q.Key || !byKey.ContainsKey(from)) continue;
+                            string key = from + "->" + q.Key;
+                            if (!dedup.Add(key)) continue;
+                            edges.Add(new CraftingGraphLayout.Edge { Key = key, From = from, To = q.Key });
+                            if (group.Mode == QuestRequirementMode.Any || condition.Kind == QuestRequirementKind.Branch)
+                                optional.Add(key);
+                        }
+                // Bounded relaxation for unordered custom quests. Cyclic and unresolved links remain
+                // visible, without a recursive walk or invented ordering from record names.
+                for (int pass = 0; pass < Math.Min(nodes.Count, 32); pass++)
+                {
+                    bool changed = false;
+                    foreach (var edge in edges)
+                    {
+                        var from = nodeMap[edge.From]; var to = nodeMap[edge.To];
+                        if (byKey[to.Key].Definition.Order != 0 || to.Column >= 32 || to.Column > from.Column) continue;
+                        to.Column = Math.Min(32, from.Column + 1);
+                        changed = true;
+                    }
+                    if (!changed) break;
+                }
+                var layout = CraftingGraphLayout.Arrange(nodes, edges, nodes[0].Key, new CraftingGraphLayout.Point(0, 0));
+                float left = layout.Bounds.Left, top = layout.Bounds.Top;
+                _graphContent.sizeDelta = new Vector2(Math.Max(400, layout.Bounds.Width + 52), Math.Max(180, layout.Bounds.Height + 52));
+                Vector2 Point(float x, float y) => new Vector2(x - left + 26, top - y + 26);
+                foreach (var band in layout.Bands)
+                {
+                    string title = groups[band.Group].Split('|').Last();
+                    var at = Point(band.Bounds.Left, band.Bounds.Top);
+                    Text(At(_graphContent, "Faction lane", at.x, Math.Max(0, at.y), 500, 24), title, 15, Accent);
+                }
+                foreach (var e in edges)
+                {
+                    var col = optional.Contains(e.Key) ? new Color32(157, 143, 90, 230) : new Color32(85, 132, 100, 220);
+                    for (int i = 1; i < e.Points.Count; i++)
+                        Line(Point(e.Points[i - 1].X, e.Points[i - 1].Y), Point(e.Points[i].X, e.Points[i].Y), col);
+                }
+                foreach (var node in nodes)
+                {
+                    var q = byKey[node.Key]; var at = Point(node.Bounds.Left, node.Bounds.Top);
+                    Node(At(_graphContent, q.Key, at.x, at.y, node.Width, node.Height), q);
+                }
+                _graphContent.localScale = new Vector3(_zoom, _zoom, 1);
+                Canvas.ForceUpdateCanvases();
+                _graphScroll.normalizedPosition = preserve ? previous : new Vector2(0, 1);
+                var selected = _catalog.FirstOrDefault(q => q.Key == _selected) ?? page.FirstOrDefault(q =>
+                    q.State.Status == QuestDisplayStatus.Available || q.State.Status == QuestDisplayStatus.Active) ?? page[0];
+                ShowDetails(selected);
+            }
+
+            private void Zoom(float multiplier)
+            {
+                _zoom = Mathf.Clamp(_zoom * multiplier, .3f, 2f);
+                _graphContent.localScale = new Vector3(_zoom, _zoom, 1);
+            }
+
+            private void Node(RectTransform rect, QuestTrackerEntry entry)
+            {
+                var state = entry.State.Status;
+                bool bright = state is QuestDisplayStatus.Available or QuestDisplayStatus.Active or QuestDisplayStatus.Eligible;
+                bool complete = state == QuestDisplayStatus.Completed;
+                Color fill = bright ? new Color32(38, 69, 43, 255) : complete ? new Color32(21, 38, 29, 255) : new Color32(16, 24, 20, 255);
+                var image = Paint(rect, fill);
+                Outline(rect, bright ? Accent : complete ? Border : new Color32(56, 72, 59, 255));
+                var button = rect.gameObject.AddComponent<Button>();
+                button.targetGraphic = image;
+                button.navigation = new UnityEngine.UI.Navigation { mode = UnityEngine.UI.Navigation.Mode.None };
+                button.onClick.AddListener(() => ShowDetails(entry));
+                string faction = string.IsNullOrEmpty(entry.Definition.IconFactionId) ? entry.Definition.FactionId : entry.Definition.IconFactionId;
+                var descriptor = string.IsNullOrEmpty(faction) ? null : Data.Factions.GetRecord(faction)?.Descriptor;
+                var icon = descriptor?.SmallIcon;
+                if (icon != null)
+                {
+                    var im = At(rect, "Faction emblem", 7, 8, 40, 40).gameObject.AddComponent<Image>();
+                    im.sprite = icon; im.preserveAspect = true; im.raycastTarget = false;
+                    im.color = bright ? Color.white : complete ? new Color(0.65f, .8f, .65f, 1) : new Color(.35f, .4f, .35f, 1);
+                }
+                else Text(At(rect, "Fallback emblem", 8, 7, 38, 42), "◇", 24, bright ? Accent : TextColor);
+                string title = (entry.Definition.Order > 0 ? entry.Definition.Order + ". " : "") + entry.Definition.Title;
+                Text(Stretch(rect, "Title", 52, 21, 6, 4), title, 13, bright ? Accent : TextColor);
+                Text(At(rect, "State", 52, rect.sizeDelta.y - 20, 138, 18),
+                    (complete ? "✓ " : "") + StateName(state), 11, bright ? Accent : TextColor);
+                var hover = rect.gameObject.AddComponent<QuestTrackerHover>();
+                hover.Enter = () => _hover.text = entry.Definition.Title + " · " + entry.State.Reason;
+                hover.Exit = () => _hover.text = "";
+            }
+
+            private void Line(Vector2 start, Vector2 end, Color color)
+            {
+                var delta = new Vector2(end.x - start.x, start.y - end.y);
+                if (delta.sqrMagnitude < .01f) return;
+                var rect = At(_graphContent, "Prerequisite connection", start.x, start.y, delta.magnitude, 2);
+                rect.pivot = new Vector2(0, .5f);
+                rect.localRotation = Quaternion.Euler(0, 0, Mathf.Atan2(delta.y, delta.x) * Mathf.Rad2Deg);
+                Paint(rect, color).raycastTarget = false;
+            }
+
+            private void ShowDetails(QuestTrackerEntry entry)
+            {
+                _selected = entry?.Key;
+                if (entry == null) { _detail.text = "Select a quest."; return; }
+                var q = entry.Definition;
+                var text = new List<string>
+                {
+                    q.Title, StateName(entry.State.Status), entry.State.Reason, "",
+                    "Campaign: " + q.Campaign, "Faction: " + QuestFactionName(q.FactionId),
+                    "Opponent: " + QuestFactionName(q.OpponentFactionId),
+                    "Issuer: " + (q.Issuer.Length == 0 ? "Not exposed" : q.Issuer),
+                    "Location: " + QuestStationName(q.StationId), "",
+                    "OBJECTIVE", q.Objective.Length == 0 ? "Not exposed" : q.Objective,
+                    q.Details, "", "REWARDS", q.Rewards.Length == 0 ? "Not exposed" : q.Rewards, "",
+                    "PREREQUISITES"
+                };
+                if (q.RequirementGroups.Count == 0) text.Add("Activation conditions not exposed by the game or provider.");
+                foreach (var group in q.RequirementGroups)
+                {
+                    text.Add(group.Mode == QuestRequirementMode.Any ? "ANY of:" : "ALL of:");
+                    foreach (var condition in group.Requirements)
+                    {
+                        string mark = entry.State.Truth(condition.Id) switch
+                        { QuestRequirementTruth.Met => "Met", QuestRequirementTruth.Unmet => "Unmet", _ => "Unknown" };
+                        text.Add("  " + mark + " — " + condition.Label);
+                    }
+                }
+                text.Add(""); text.Add("Source: " + entry.ProviderId);
+                _detail.text = string.Join("\n", text);
+                Canvas.ForceUpdateCanvases();
+                float width = Mathf.Max(140, _detailScroll.viewport.rect.width - 24);
+                float height = _detail.GetPreferredValues(_detail.text, width, 0).y;
+                _detailContent.sizeDelta = new Vector2(0, Mathf.Max(80, height + 30));
+                _detailScroll.verticalNormalizedPosition = 1;
+            }
+
+            private ScrollRect Scroll(RectTransform root, bool horizontal, bool vertical, out RectTransform viewport, out RectTransform content)
+            {
+                Paint(root, Recess); Outline(root, Border);
+                viewport = Stretch(root, "Viewport", 3, 3, 3, 3);
+                viewport.gameObject.AddComponent<RectMask2D>();
+                Paint(viewport, new Color(0, 0, 0, .001f));
+                content = Make(viewport, "Content", new Vector2(0, 1), new Vector2(horizontal ? 0 : 1, 1));
+                content.pivot = new Vector2(0, 1);
+                content.sizeDelta = new Vector2(horizontal ? 400 : 0, 240);
+                var scroll = root.gameObject.AddComponent<ScrollRect>();
+                scroll.viewport = viewport; scroll.content = content;
+                scroll.horizontal = horizontal; scroll.vertical = vertical;
+                scroll.movementType = ScrollRect.MovementType.Clamped;
+                scroll.scrollSensitivity = 42; scroll.inertia = true;
+                return scroll;
+            }
+
+            private static RectTransform Make(Transform parent, string name, Vector2 min, Vector2 max)
+            {
+                var rect = (RectTransform)new GameObject(name, typeof(RectTransform)).transform;
+                rect.SetParent(parent, false); rect.anchorMin = min; rect.anchorMax = max;
+                rect.offsetMin = rect.offsetMax = Vector2.zero; return rect;
+            }
+            private static RectTransform Stretch(Transform parent, string name, float left, float bottom, float right, float top)
+            { var r = Make(parent, name, Vector2.zero, Vector2.one); r.offsetMin = new Vector2(left, bottom); r.offsetMax = new Vector2(-right, -top); return r; }
+            private static RectTransform At(Transform parent, string name, float x, float y, float w, float h)
+            { var r = Make(parent, name, new Vector2(0, 1), new Vector2(0, 1)); r.pivot = new Vector2(0, 1); r.anchoredPosition = new Vector2(x, -y); r.sizeDelta = new Vector2(w, h); return r; }
+            private static RectTransform Right(Transform parent, string name, float x, float y, float w, float h)
+            { var r = Make(parent, name, Vector2.one, Vector2.one); r.pivot = Vector2.one; r.anchoredPosition = new Vector2(-x, -y); r.sizeDelta = new Vector2(w, h); return r; }
+            private static Image Paint(RectTransform r, Color color) { var im = r.gameObject.AddComponent<Image>(); im.color = color; return im; }
+            private static void Outline(RectTransform r, Color color)
+            {
+                var frame = r.gameObject.AddComponent<UnityEngine.UI.Outline>();
+                frame.effectColor = color; frame.effectDistance = new Vector2(1, -1);
+            }
+            private TextMeshProUGUI Text(RectTransform r, string caption, int size, Color color)
+            {
+                var t = r.gameObject.AddComponent<TextMeshProUGUI>();
+                if (_font != null) t.font = _font;
+                t.text = caption ?? ""; Localization.ActualizeFontAndSize(t, TextContext.IgnoreSize);
+                t.fontSize = size; t.color = color; t.richText = false; t.raycastTarget = false;
+                t.alignment = TextAlignmentOptions.MidlineLeft; t.enableWordWrapping = true;
+                t.overflowMode = TextOverflowModes.Truncate;
+                return t;
+            }
+            private TextMeshProUGUI Button(RectTransform r, string caption, Action callback)
+            {
+                var im = Paint(r, new Color32(18, 38, 25, 255)); Outline(r, Border);
+                var b = r.gameObject.AddComponent<Button>(); b.targetGraphic = im;
+                b.navigation = new UnityEngine.UI.Navigation { mode = UnityEngine.UI.Navigation.Mode.None };
+                b.onClick.AddListener(() => callback());
+                var t = Text(Stretch(r, "Label", 3, 2, 3, 2), caption, 13, TextColor);
+                t.alignment = TextAlignmentOptions.Midline; return t;
+            }
+        }
+    }
+}

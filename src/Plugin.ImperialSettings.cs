@@ -61,6 +61,10 @@ namespace ImperiumOfMan
         {
             const string common = "All Imperium content";
             const string drops = "Drops";
+            AddImperialOption("Interface", "Campaign tools", QuestTracking.QuestTrackerApi.SettingKey,
+                "Quest tracker", 1, 0, 1,
+                "Show the optional quest-chain drawer in Research and the Comms Node. Does not change quests or progression. Restart required.",
+                ["Off", "On"]);
             AddImperialOption(drops, "Loot chances", "drops.rack_chance", "Data Rack chance (%)", 12, 0, 100,
                 "Chance of one Data Rack placement attempt on a new eligible procedural first floor.");
             AddImperialOption(drops, "Loot chances", "drops.chaos_cache_chance", "Chaos supply cache chance (%)", 100, 0, 100,

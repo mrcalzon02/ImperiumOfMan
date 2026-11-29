@@ -1,0 +1,188 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using MGSC;
+using ImperiumOfMan.QuestTracking;
+
+namespace ImperiumOfMan
+{
+    public static partial class Plugin
+    {
+        private static bool QuestTrackerEnabled => ImperialSetting(QuestTrackerApi.SettingKey,
+            QuestTrackerApi.EnabledByDefault ? 1 : 0) != 0;
+
+        [Hook(ModHookType.AfterSpaceLoaded)]
+        public static void ResetQuestTrackerProviderState(IModContext context) => QuestTrackerApi.BeginCampaign();
+
+        private static string QuestLabel(string key, string fallback) =>
+            Localization.HasKey(key) ? Localization.Get(key) : fallback;
+
+        private static string QuestFactionName(string id) => string.IsNullOrEmpty(id) ? "Unassigned" :
+            QuestLabel("faction." + id + ".name", id);
+
+        private static string QuestStationName(string id) => string.IsNullOrEmpty(id) ? "Not specified" :
+            QuestLabel("station." + id + ".name", id);
+
+        private sealed class KnownQuest
+        {
+            internal string Campaign, Issuer;
+            internal int Order;
+            internal readonly List<QuestRequirementGroup> Groups = new();
+            internal readonly Dictionary<string, QuestRequirementTruth> Truth = new(StringComparer.Ordinal);
+            internal QuestDisplayStatus Status = QuestDisplayStatus.Unknown;
+            internal string Reason = "Not offered by the game.";
+            internal void Requirement(string id, string label, QuestRequirementKind kind, bool met, string related = null)
+            {
+                Groups.Add(new QuestRequirementGroup(QuestRequirementMode.All, new QuestRequirement(id, label, kind, related)));
+                Truth[id] = met ? QuestRequirementTruth.Met : QuestRequirementTruth.Unmet;
+            }
+        }
+
+        private static IReadOnlyList<QuestTrackerEntry> BuildQuestTrackerCatalog()
+        {
+            var game = SingletonMonoBehaviour<SpaceGameMode>.Instance;
+            var triggers = game.Get<StoryTriggers>();
+            var factions = game.Get<Factions>();
+            var missions = game.Get<Missions>();
+            var stations = game.Get<Stations>();
+            var offered = missions.Values.Where(m => m.IsStoryMission && !string.IsNullOrEmpty(m.StoryId))
+                .GroupBy(m => m.StoryId, StringComparer.Ordinal)
+                .ToDictionary(g => g.Key, g => g.OrderBy(m => m.IsBlocked).First(), StringComparer.Ordinal);
+            var known = new Dictionary<string, KnownQuest>(StringComparer.Ordinal);
+
+            void Campaign(string factionId, string title, CampaignQuest[] chain)
+            {
+                var faction = factions.Get(factionId, logMissing: false);
+                string previous = null;
+                for (int i = 0; i < chain.Length; i++)
+                {
+                    string id = CampaignQuestId(factionId, chain[i]);
+                    Add(id, false);
+                    if (CampaignRoutes.ContainsKey(id)) Add(CampaignRouteId(id), true);
+                    previous = id;
+
+                    void Add(string story, bool alternate)
+                    {
+                        var info = new KnownQuest { Campaign = title, Order = i + 1 };
+                        if (previous != null)
+                        {
+                            var alternatives = new List<QuestRequirement> { new("previous", "Complete the preceding mission",
+                                QuestRequirementKind.QuestCompletion, QuestTrackerApi.NativeKey(previous)) };
+                            info.Truth["previous"] = triggers.FinishedStoryMissions.Contains(previous) ? QuestRequirementTruth.Met : QuestRequirementTruth.Unmet;
+                            if (CampaignRoutes.ContainsKey(previous))
+                            {
+                                string alt = CampaignRouteId(previous);
+                                alternatives.Add(new("previous_alternate", "Or complete its alternate route",
+                                    QuestRequirementKind.QuestCompletion, QuestTrackerApi.NativeKey(alt)));
+                                info.Truth["previous_alternate"] = triggers.FinishedStoryMissions.Contains(alt) ? QuestRequirementTruth.Met : QuestRequirementTruth.Unmet;
+                            }
+                            info.Groups.Add(new(QuestRequirementMode.Any, alternatives.ToArray()));
+                        }
+                        info.Requirement("standing", "Imperial campaign standing: at least +25 with " + QuestFactionName(factionId),
+                            QuestRequirementKind.Reputation, HasCampaignStanding(faction));
+                        if (CampaignRoutes.TryGetValue(id, out var route))
+                            info.Requirement("route", alternate ? "Alternate route selected" : "Standard route selected",
+                                QuestRequirementKind.Branch, triggers.IsPassed(CampaignEndingTrigger(route.PrecedingMission)) == alternate);
+                        if (faction == null || !factions.IsEnabledFaction(faction))
+                        { info.Status = QuestDisplayStatus.Blocked; info.Reason = "Quest faction unavailable."; }
+                        else if (CampaignRoutes.ContainsKey(id) && ResolveCampaignMission(triggers, id) != story && CampaignStepFinished(triggers, id))
+                        { info.Status = QuestDisplayStatus.AlternateNotSelected; info.Reason = "Another route was completed."; }
+                        else if (!HasCampaignStanding(faction))
+                        { info.Status = QuestDisplayStatus.Locked; info.Reason = "Requires +25 standing with " + QuestFactionName(factionId) + "."; }
+                        else if (faction.QuestlineId == id && ResolveCampaignMission(triggers, id) == story && !CampaignStepFinished(triggers, id))
+                        { info.Status = QuestDisplayStatus.Eligible; info.Reason = "Current campaign step; waiting for a mission offer."; }
+                        else if (previous != null && !CampaignStepFinished(triggers, previous))
+                        { info.Status = QuestDisplayStatus.Locked; info.Reason = "Complete the previous campaign mission."; }
+                        known[story] = info;
+                    }
+                }
+            }
+
+            Campaign(ItemCategory, "The Inner Writ", ImperialCampaign);
+            Campaign(ChaosFaction, "The Starless March", UndividedCampaign);
+            HeresyMission prior = null;
+            foreach (var m in HeresyCampaign.Missions)
+            {
+                var info = new KnownQuest { Campaign = "The Writ of Heresy", Order = m.Number, Issuer = m.IssuerLabel };
+                if (prior == null)
+                {
+                    info.Groups.Add(new QuestRequirementGroup(QuestRequirementMode.Any,
+                        new QuestRequirement("inner_writ", "Complete the Inner Writ", QuestRequirementKind.QuestCompletion,
+                            QuestTrackerApi.NativeKey(ItemCategory + "_quest_one_standard")),
+                        new QuestRequirement("fixture", "Authorized disposable test fixture", QuestRequirementKind.Custom)));
+                    info.Truth["inner_writ"] = triggers.IsPassed(HeresyCampaign.Prerequisite) ? QuestRequirementTruth.Met : QuestRequirementTruth.Unmet;
+                    info.Truth["fixture"] = triggers.IsPassed(HeresyCampaign.FixturePrerequisite) ? QuestRequirementTruth.Met : QuestRequirementTruth.Unmet;
+                }
+                else info.Requirement("evidence", "Previous mission evidence verified", QuestRequirementKind.QuestCompletion,
+                    triggers.IsPassed(prior.EvidenceTrigger), QuestTrackerApi.NativeKey(prior.Id));
+                info.Requirement("declaration", "Declaration of heresy in effect", QuestRequirementKind.StoryTrigger,
+                    triggers.IsPassed(HeresyCampaign.Declaration));
+                if (triggers.IsPassed(m.EvidenceTrigger))
+                { info.Status = QuestDisplayStatus.Completed; info.Reason = "Evidence verified."; }
+                else if (HeresyCampaign.CanLaunch(m.Id, triggers.IsPassed))
+                { info.Status = QuestDisplayStatus.Eligible; info.Reason = "Current investigation step; waiting for its offer."; }
+                else { info.Status = QuestDisplayStatus.Locked; info.Reason = "Previous evidence or declaration required."; }
+                known[m.Id] = info;
+                prior = m;
+            }
+
+            var external = QuestTrackerApi.ReadSnapshot();
+            var augments = external.Where(x => !string.IsNullOrEmpty(x.Definition.NativeStoryId))
+                .ToDictionary(x => x.Definition.NativeStoryId, StringComparer.Ordinal);
+            var used = new HashSet<string>(StringComparer.Ordinal);
+            var result = new List<QuestTrackerEntry>();
+            foreach (var record in Data.StoryMissions.Records)
+            {
+                if (record == null || string.IsNullOrEmpty(record.Id)) continue;
+                try
+                {
+                    string id = record.Id;
+                    // Native IDs may include punctuation beyond public provider IDs.
+                    // Preserve the real native key; use a safe local identifier for the DTO.
+                    string local = "story";
+                    known.TryGetValue(id, out var info);
+                    augments.TryGetValue(id, out var supplement);
+                    var ext = supplement?.Definition;
+                    if (supplement != null) used.Add(supplement.Key);
+                    string faction = record.BeneficiaryFactionId;
+                    string station = offered.TryGetValue(id, out var mission) ? mission.StationId : record.StationId;
+                    string rewards = string.Join(", ", (record.PrizeItems ?? new List<string>())
+                        .Select(item => QuestLabel("item." + item + ".name", item)));
+                    var definition = new QuestDefinition(local, QuestLabel("story." + id + ".name", id),
+                        factionId: faction, campaign: ext?.Campaign ?? info?.Campaign ?? QuestFactionName(faction),
+                        issuer: ext?.Issuer ?? info?.Issuer, stationId: station,
+                        objective: QuestLabel("story." + id + ".objective0", QuestLabel("story." + id + ".desc", "")),
+                        details: ext?.Details, rewards: rewards, nativeStoryId: id,
+                        opponentFactionId: record.VictimFactionId, iconFactionId: ext?.IconFactionId,
+                        order: ext?.Order ?? info?.Order ?? 0,
+                        requirements: ext != null ? ext.RequirementGroups : info?.Groups);
+                    QuestDisplayStatus status = supplement?.State.Status ?? info?.Status ?? QuestDisplayStatus.Unknown;
+                    string reason = supplement?.State.Reason ?? info?.Reason ?? "Native activation conditions not exposed by the tracker.";
+                    var truth = supplement != null ? supplement.State.Requirements.ToDictionary(p => p.Key, p => p.Value, StringComparer.Ordinal) :
+                        info?.Truth ?? new Dictionary<string, QuestRequirementTruth>(StringComparer.Ordinal);
+                    // Native completion and the actual current offer take precedence over supplemental claims.
+                    if (triggers.FinishedStoryMissions.Contains(id))
+                    { status = QuestDisplayStatus.Completed; reason = "Completed in this campaign."; }
+                    else if (mission != null)
+                    {
+                        status = mission.IsBlocked ? QuestDisplayStatus.Blocked : QuestDisplayStatus.Available;
+                        reason = mission.IsBlocked ? (info?.Reason ?? "The native game marks this mission blocked.") : "Currently offered by the game.";
+                    }
+                    else if (status != QuestDisplayStatus.Completed && !string.IsNullOrEmpty(station) &&
+                        stations.Get(station, logMissing: false) == null && status == QuestDisplayStatus.Eligible)
+                    { status = QuestDisplayStatus.Blocked; reason = "Target station is not currently available."; }
+                    result.Add(new QuestTrackerEntry(QuestTrackerApi.NativeKey(id), supplement?.ProviderId ?? "native",
+                        definition, new QuestState(local, status, reason, truth)));
+                }
+                catch (ArgumentException error)
+                {
+                    // An unusually shaped third-party record must not break the entire screen.
+                    UnityEngine.Debug.LogWarning("[Cvar_ImperiumOfMan] Quest tracker record skipped: " + record.Id + " | " + error.Message);
+                }
+            }
+            // Providers can publish entirely script-driven missions, even with no native story record.
+            result.AddRange(external.Where(x => !used.Contains(x.Key)));
+            return result.AsReadOnly();
+        }
+    }
+}
