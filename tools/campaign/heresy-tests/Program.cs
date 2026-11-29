@@ -11,6 +11,10 @@ Require(HeresyCampaign.Missions.Select(m => m.Station).Distinct().Count() == 10,
 Require(HeresyCampaign.Missions.Select(m => m.IssuerLabel).Distinct().Count() == 10, "Distinct issuers");
 Require(HeresyCampaign.Missions.Select(m => m.MaximumTier).SequenceEqual(Enumerable.Range(2, 10)), "Explicit escalating tiers");
 Require(HeresyCampaign.Missions[0].MinimumTier == 1 && HeresyCampaign.Missions[9].Station == "iomTitan", "PDF through Titan");
+Require(HeresyCampaign.Missions[0].EnemyTier("stage1") == 1 && HeresyCampaign.Missions[0].EnemyTier("stage2") == 2, "PDF then Cadians");
+Require(HeresyCampaign.Missions.Skip(1).All(m => m.EnemyTier("stage1") == m.MaximumTier), "Specialist tiers fixed");
+var fixtureFlags = new HashSet<string> { HeresyCampaign.FixturePrerequisite };
+Require(HeresyCampaign.CanDeclare(fixtureFlags.Contains) && !fixtureFlags.Contains(HeresyCampaign.Prerequisite), "Fixture prerequisite does not impersonate Inner Writ completion");
 Require(HeresyCampaign.Next(Passed) == null && !HeresyCampaign.CanDeclare(Passed), "No early activation");
 flags.Add(HeresyCampaign.Prerequisite);
 Require(HeresyCampaign.CanDeclare(Passed), "Existing campaign completion unlocks declaration");

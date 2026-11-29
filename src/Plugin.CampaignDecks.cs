@@ -52,9 +52,32 @@ namespace ImperiumOfMan
             .Concat(ChaosCampaignDecks.Select(deck => (Id: ChaosFaction + "_quest_" + deck.Key, Deck: deck)))
             .ToDictionary(entry => entry.Id, entry => entry.Deck, StringComparer.Ordinal);
 
+        // Reuse registered Imperial materials, not new atlas indices; the layout key is
+        // resolved separately so each mission still has its own geometry profile.
+        private static bool TryResolveCampaignDeck(string storyId, out CampaignDeck deck)
+        {
+            if (CampaignDecks.TryGetValue(storyId, out deck)) return true;
+            if (!HeresyDefinitions.TryGetValue(storyId, out var mission)) return false;
+            string palette = mission.Key switch
+            {
+                "condemnation" => "last_bonded_shipment",
+                "appeal_in_blood" => "one_standard",
+                "witness_of_arms" => "hollow_signal",
+                "machinery_of_judgment" => "extinguish_crucible",
+                "witness_condemned" => "discovery_injunction",
+                "machine_does_not_lie" => "prime_the_foundry",
+                "measure_of_faith" => "counterfeit_orbit",
+                "unquestionable_seal" => "caloris_levy",
+                "silence_of_the_righteous" => "goethe_deadlock",
+                "last_loyal_man" => "one_standard",
+                _ => null
+            };
+            return palette != null && CampaignDecks.TryGetValue(ItemCategory + "_quest_" + palette, out deck);
+        }
+
         private static void ApplyCampaignDecks(Mission mission)
         {
-            if (!CampaignDecks.ContainsKey(mission.StoryId)) return;
+            if (!TryResolveCampaignDeck(mission.StoryId, out _)) return;
 
             string last = mission.WorldStructure.FindLastStage().ID;
             foreach (var entry in mission.LocationPlans)
@@ -79,7 +102,7 @@ namespace ImperiumOfMan
         {
             deck = null;
             floor = 0;
-            return plan.GetParameter(CampaignDeckKey, out string id) && CampaignDecks.TryGetValue(id, out deck) &&
+            return plan.GetParameter(CampaignDeckKey, out string id) && TryResolveCampaignDeck(id, out deck) &&
                 plan.GetParameter(CampaignDeckFloorKey, out string value) &&
                 int.TryParse(value, NumberStyles.None, CultureInfo.InvariantCulture, out floor);
         }

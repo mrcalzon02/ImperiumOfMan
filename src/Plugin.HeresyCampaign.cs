@@ -16,6 +16,8 @@ namespace ImperiumOfMan
         private const string MagnumAlliance = "iom_magnum_alliance";
         private const string HeresyNoBramfatura = "No_Bramfatura";
         private static bool _heresyPreview;
+        private static bool _heresyFixtureOnly;
+        private static readonly ConditionalWeakTable<Factions, StoryTriggers> HeresyTradeContext = new();
         private static readonly ConditionalWeakTable<Factions, Faction> DetachedMagnum = new();
         private static readonly Dictionary<string, HeresyMission> HeresyDefinitions =
             HeresyCampaign.Missions.ToDictionary(m => m.Id, StringComparer.Ordinal);
@@ -30,7 +32,13 @@ namespace ImperiumOfMan
 
         private static void RegisterHeresyPreview(string contentPath)
         {
-            if (!File.Exists(Path.Combine(contentPath, HeresyPreviewMarker))) return;
+            string marker = Path.Combine(contentPath, HeresyPreviewMarker);
+            if (!File.Exists(marker)) return;
+            // The runner may opt into a disposable slot-2 fixture without completing the old arc.
+            // Ordinary preview activation still requires genuine Inner Writ completion.
+            string previewMode = File.ReadAllText(marker).Trim();
+            if (previewMode.Length != 0 && previewMode != "fixture-slot-2") return;
+            _heresyFixtureOnly = previewMode == "fixture-slot-2";
             // The native factory uses the beneficiary's type for mission names; the native UI
             // and completion code also resolve its ID. Supply a detached object on explicit lookup.
             // Do not append Magnum to the live faction collection or its AI questline.
@@ -150,11 +158,12 @@ namespace ImperiumOfMan
                 (9, InterrogatorRole, PistoleerRole), (10, PaladinRole, ArmsmanRole),
                 (10, PaladinGunnerRole, ArmsmanRole), (11, GoldenPaladinRole, ArmsmanRole)
             };
-            for (int tier = 2; tier <= GoldenTier; tier++)
+            for (int tier = 1; tier <= GoldenTier; tier++)
             {
                 string table = HeresyRoster(tier);
                 Data.LocationUnitDrop.AddRecord(table, CreateUnitDrop(tier, 2, 3, 54, null, PdfRole));
-                Data.LocationUnitDrop.AddRecord(table, CreateUnitDrop(tier, 1, 2, 95, CadianRole, PdfRole));
+                if (tier >= 2)
+                    Data.LocationUnitDrop.AddRecord(table, CreateUnitDrop(tier, 1, 2, 95, CadianRole, PdfRole));
                 foreach (var formation in specialists.Where(f => f.Tier == tier))
                 {
                     var squad = CreateUnitDrop(tier, 1, 1, FormationPatrolPoints, formation.Leader, formation.Member);
@@ -169,6 +178,9 @@ namespace ImperiumOfMan
         {
             if (!_heresyPreview) return;
             var factions = context.State.Get<Factions>();
+            HeresyTradeContext.Remove(factions);
+            if (!_heresyFixtureOnly || context.State.Get<SavedGameMetadata>().Slot == 2)
+                HeresyTradeContext.Add(factions, context.State.Get<StoryTriggers>());
             // Disabled records should not create active factions. Defensively remove any
             // materialized instance on load; the detached lookup remains available.
             if (factions.Values.RemoveAll(f => f.Id == HeresyCampaign.PlayerIdentity) > 0)
@@ -186,12 +198,16 @@ namespace ImperiumOfMan
         {
             if (!_heresyPreview) return;
             var state = context.State;
+            if (_heresyFixtureOnly && state.Get<SavedGameMetadata>().Slot != 2) return;
             var triggers = state.Get<StoryTriggers>();
             var travel = state.Get<TravelMetadata>();
             if (travel.IsInBramfatura || travel.IsInTravel) return;
             var factions = state.Get<Factions>();
             var imperium = factions.Get(ItemCategory, logMissing: false);
             if (imperium == null || !factions.IsEnabledFaction(imperium)) return;
+            HeresyTradeContext.GetValue(factions, _ => triggers);
+            if (_heresyFixtureOnly && !triggers.IsPassed(HeresyCampaign.FixturePrerequisite))
+                triggers.Pass(HeresyCampaign.FixturePrerequisite);
             if (HeresyCampaign.CanDeclare(triggers.IsPassed))
                 triggers.Pass(HeresyCampaign.Declaration);
             if (HeresyCampaign.CanCountermand(triggers.IsPassed))
@@ -261,8 +277,14 @@ namespace ImperiumOfMan
                 plan.AlliesPointsMult = 0f;
                 plan.AlliesTechLevel = -1;
                 if (!entry.Key.StartsWith("stage", StringComparison.Ordinal)) continue;
-                plan.ItemsPointsLimit = Mathf.RoundToInt((160 + 55 * tier) * preset.ItemPoints);
-                plan.MonstersPointsLimit = Mathf.RoundToInt((360 + 110 * tier) * preset.MonsterPoints);
+                int deckTier = m.EnemyTier(entry.Key);
+                if (deckTier != tier)
+                {
+                    plan.MonstersTableIds.RemoveAll(t => t == HeresyRoster(tier));
+                    plan.MonstersTableIds.Add(HeresyRoster(deckTier));
+                }
+                plan.ItemsPointsLimit = Mathf.RoundToInt((160 + 55 * deckTier) * preset.ItemPoints);
+                plan.MonstersPointsLimit = Mathf.RoundToInt((360 + 110 * deckTier) * preset.MonsterPoints);
                 // Existing formation patch guarantees one specialist formation in each deck.
                 if (garrisons.Length > 0) plan.MonstersTableIds.Add(garrisons[stageIndex++ % garrisons.Length].GarrisonTable);
             }
@@ -272,6 +294,7 @@ namespace ImperiumOfMan
                 if (final == null || !mission.LocationPlans.TryGetValue(final.ID, out var plan)) return null;
                 plan.AdditionalItemIdsDrop.Add(HeresyEvidenceItem(m));
             }
+            ApplyCampaignDecks(mission);
             return mission;
         }
 
@@ -283,12 +306,13 @@ namespace ImperiumOfMan
             private static IEnumerable<System.Reflection.MethodBase> TargetMethods() =>
                 typeof(MissionSystem).GetMethods().Where(m => m.Name == nameof(MissionSystem.GetFactionEquipmentId) &&
                     m.GetParameters().Length == 5);
-            private static void Postfix(Mission mission, ref string factionEquipmentId, ref int baseTechLevel)
+            private static void Postfix(Mission mission, object __1, ref string factionEquipmentId, ref int baseTechLevel)
             {
                 var definition = HeresyDefinition(mission);
                 if (definition == null) return;
                 factionEquipmentId = ItemCategory;
-                baseTechLevel = definition.MaximumTier;
+                string stage = __1 is LocationMetadata location ? location.LocationId : __1 as string;
+                baseTechLevel = definition.EnemyTier(stage);
             }
         }
 
@@ -308,6 +332,36 @@ namespace ImperiumOfMan
                 UI.BackToDefault();
                 UI.Chain<AlertDialogWindow>().Invoke(w => w.Configure(
                     "Imperial commissions are suspended until the declaration of heresy is countermanded.")).Show();
+                return false;
+            }
+        }
+
+        // Restrict Imperial-owned station visits while the writ is active without
+        // touching faction reputation, the economic simulation, or mission destinations.
+        [HarmonyPatch(typeof(StationSystem), nameof(StationSystem.GetStationStatus))]
+        private static class HeresyImperialStationStatus
+        {
+            private static void Postfix(Factions factions, Station station, ref StationStatus __result)
+            {
+                if (!_heresyPreview || station?.OwnerFactionId != ItemCategory ||
+                    __result != StationStatus.Peaceful) return;
+                if (HeresyTradeContext.TryGetValue(factions, out var triggers) && HasHeresyDeclaration(triggers))
+                    __result = StationStatus.NoReputationToVisit;
+            }
+        }
+
+        [HarmonyPatch(typeof(SpaceGameMode), "VisitStation")]
+        private static class RequireHeresyStationAccess
+        {
+            private static bool Prefix(Station station, State ____state, ref bool ____finished)
+            {
+                if (!_heresyPreview || station?.OwnerFactionId != ItemCategory ||
+                    (_heresyFixtureOnly && ____state.Get<SavedGameMetadata>().Slot != 2) ||
+                    !HasHeresyDeclaration(____state.Get<StoryTriggers>())) return true;
+                ____finished = false;
+                UI.BackToDefault();
+                UI.Chain<AlertDialogWindow>().Invoke(w => w.Configure(
+                    "Imperial station access is suspended until the declaration of heresy is countermanded.")).Show();
                 return false;
             }
         }

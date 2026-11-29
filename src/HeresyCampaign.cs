@@ -30,6 +30,10 @@ namespace ImperiumOfMan
         internal string EvidenceTrigger => Id + "_evidence_verified";
         internal string IssuerLabel => Issuer + " — " + Office;
         internal string Matchup => "Magnum vs Imperium";
+
+        // Mission 21 deliberately opens with PDF troops before Cadian reinforcements.
+        internal int EnemyTier(string stage) => MinimumTier < MaximumTier && stage == "stage1"
+            ? MinimumTier : MaximumTier;
     }
 
     internal static class HeresyCampaign
@@ -42,6 +46,7 @@ namespace ImperiumOfMan
         internal const string EmblemAsset = "Art/Magnum/magnum_faction_icon.png";
         internal const string Prerequisite = "iom_faction_campaign_complete";
         internal const string Declaration = "iom_magnum_heresy_declared";
+        internal const string FixturePrerequisite = "iom_magnum_heresy_disposable_fixture";
         internal const string Countermand = "iom_magnum_heresy_countermanded";
         internal const string ChaplainRole = "iom_heresy_chaplain";
         internal const string CampaignName = "The Writ of Heresy";
@@ -114,15 +119,18 @@ namespace ImperiumOfMan
             return count;
         }
 
+        private static bool HasPrerequisite(Func<string, bool> passed) =>
+            passed(Prerequisite) || passed(FixturePrerequisite);
+
         internal static HeresyStatus Status(Func<string, bool> passed)
         {
-            if (!passed(Prerequisite) || !passed(Declaration)) return HeresyStatus.Unavailable;
+            if (!HasPrerequisite(passed) || !passed(Declaration)) return HeresyStatus.Unavailable;
             return CompletedCount(passed) == Missions.Count && passed(Countermand)
                 ? HeresyStatus.Countermanded : HeresyStatus.DeclaredHeretical;
         }
 
         internal static bool CanDeclare(Func<string, bool> passed) =>
-            passed(Prerequisite) && !passed(Declaration);
+            HasPrerequisite(passed) && !passed(Declaration);
 
         internal static HeresyMission Next(Func<string, bool> passed)
         {

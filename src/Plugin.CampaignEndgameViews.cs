@@ -28,7 +28,11 @@ namespace ImperiumOfMan
                 return;
 
             // The surface mines and Martian works keep their sealed rock faces.
-            if (deck.Key is "caloris_levy" or "cinder_basin" or "prime_the_foundry" or "one_standard") return;
+            if (plan.GetParameter(CampaignDeckKey, out string storyId) && HeresyDefinitions.TryGetValue(storyId, out var heresy))
+            {
+                if (heresy.Number is 21 or 22 or 26 or 28 or 30) return;
+            }
+            else if (deck.Key is "caloris_levy" or "cinder_basin" or "prime_the_foundry" or "one_standard") return;
 
             var exterior = NativeExteriorSpace(grid);
             if (exterior.Count == 0) return;

@@ -12,9 +12,16 @@ namespace ImperiumOfMan
         private const string CampaignEndgameProvisioned = "iom_endgame_population";
         private const int CampaignEndgameMultiplier = 2;
 
+        private static bool ShouldDoubleCampaignPopulation(DungeonGenerationPlan plan)
+        {
+            if (!TryGetCampaignRouteLayout(plan, out _, out _)) return false;
+            return !plan.GetParameter(CampaignDeckKey, out string id) ||
+                !HeresyDefinitions.TryGetValue(id, out var heresy) || heresy.MaximumTier >= 7;
+        }
+
         private static void ApplyCampaignEndgamePopulation(DungeonGenerationPlan plan)
         {
-            if (!TryGetCampaignRouteLayout(plan, out _, out _) ||
+            if (!ShouldDoubleCampaignPopulation(plan) ||
                 plan.CustomParameters.ContainsKey(CampaignEndgameProvisioned))
                 return;
 
@@ -40,7 +47,7 @@ namespace ImperiumOfMan
             {
                 __state = _campaignEnemyRoll;
                 _campaignEnemyRoll = null;
-                if (plan == null || !TryGetCampaignRouteLayout(plan, out _, out _)) return;
+                if (plan == null || !ShouldDoubleCampaignPopulation(plan)) return;
                 ApplyCampaignEndgamePopulation(plan);
                 _campaignEnemyRoll = new CampaignEnemyRoll(plan, factionEquipmentId);
             }

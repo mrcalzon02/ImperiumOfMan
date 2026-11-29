@@ -140,6 +140,37 @@ namespace ImperiumOfMan
             new("crown_without_sun_alternate_route", "Ebon Crown sallyport and gatehouse controls", (66, 81, 18, 8), (Direction.Left, Direction.Down),
                 "-++-+", "-+---", [1532, 3524], [1525, 1529], [2398, 2391], [3378, 2396, 1527, 3526, 2039],
                 [1523, 3523, 3376], [1522, 2389, 2395])
+
+            new("condemnation", "Hesperia detention and dispatch precinct", (64, 58, 14, 7), (Direction.Right, Direction.Up),
+                "++-++", "-+-++", [3440, 3442], [3443, 951], [1006, 370], [1024, 3444, 3445, 3450, 3558],
+                [3441, 952, 995], [3448, 3449, 3545]),
+            new("appeal_in_blood", "Terra judicial chambers", (72, 66, 18, 8), (Direction.Left, Direction.Up),
+                "+--++", "-++-+", [2585, 3452], [2517, 2519], [3559, 1126], [2518, 2516, 3457, 3542, 370],
+                [2174, 2513, 2512], [2175, 3455, 3460]),
+            new("witness_of_arms", "Phobos military intelligence galleries", (62, 74, 18, 8), (Direction.Right, Direction.Down),
+                "--+-+", "++-++", [2495, 2494], [3541, 2496], [2500, 3540], [1527, 248, 247, 2492, 2499],
+                [1072, 290, 2498], [1772, 244, 285]),
+            new("machinery_of_judgment", "Havoc confiscation works", (76, 64, 20, 9), (Direction.Left, Direction.Down),
+                "++-+-", "-++--", [1101, 1132], [1122, 3503], [1075, 1123], [1076, 1089, 1077, 3506, 1066],
+                [1072, 1078, 1127], [1067, 1059, 1063]),
+            new("witness_condemned", "Fuller detention and evacuation stores", (68, 72, 16, 8), (Direction.Right, Direction.Up),
+                "-++-+", "+--+-", [1272, 1247], [1276, 1243], [1248, 3507], [1241, 1273, 1275, 1279, 3508],
+                [1261, 1278, 1274], [1246, 1263, 1250]),
+            new("machine_does_not_lie", "Primaris cogitator and verification halls", (84, 72, 22, 9), (Direction.Left, Direction.Up),
+                "-+++-", "+-++-", [1123, 3503], [1124, 1122], [1129, 1127], [3504, 1132, 3505, 1076, 1120],
+                [1118, 1121, 1075], [1094, 1119, 1059]),
+            new("measure_of_faith", "EStation sealed doctrinal archive", (72, 84, 22, 9), (Direction.Right, Direction.Down),
+                "++--+", "+-+-+", [2497, 3540], [2495, 2494], [2500, 2496], [2498, 2499, 3541, 253, 3558],
+                [2494, 2496, 370], [1772, 263, 68]),
+            new("unquestionable_seal", "Caloris Inquisitorial annex", (80, 76, 22, 9), (Direction.Left, Direction.Down),
+                "+-++-", "-+--+", [2149, 2152], [3519, 2149], [2368, 2151], [2148, 2153, 2155, 3518, 2156],
+                [2157, 2154, 3518], [2155, 3518, 2153]),
+            new("silence_of_the_righteous", "Broadsword Grey Knights garrison", (88, 78, 23, 10), (Direction.Right, Direction.Up),
+                "+-+-+", "--++-", [1528, 1529], [1531, 1518], [1519, 1520], [3525, 1524, 3526, 1527, 1521],
+                [1523, 1522, 1525], [1527, 3527, 1521]),
+            new("last_loyal_man", "Titan paladin sanctums and chapel", (92, 86, 24, 10), (Direction.Left, Direction.Down),
+                "+--++", "-++-+", [2585, 3452], [2517, 2519], [3559, 1126], [2518, 2516, 3457, 3542, 370],
+                [2174, 2513, 2512], [2175, 3455, 3460]),
         ];
 
         private static readonly Dictionary<string, CampaignRouteLayout> CampaignRouteLayouts =
@@ -148,7 +179,11 @@ namespace ImperiumOfMan
         private static bool TryGetCampaignRouteLayout(DungeonGenerationPlan plan, out CampaignRouteLayout route, out int floor)
         {
             route = null;
-            return TryGetCampaignDeck(plan, out var deck, out floor) && CampaignRouteLayouts.TryGetValue(deck.Key, out route);
+            if (!TryGetCampaignDeck(plan, out var deck, out floor)) return false;
+            string key = deck.Key;
+            if (plan.GetParameter(CampaignDeckKey, out string id) && HeresyDefinitions.TryGetValue(id, out var heresy))
+                key = heresy.Key;
+            return CampaignRouteLayouts.TryGetValue(key, out route);
         }
     }
 }
