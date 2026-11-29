@@ -1,6 +1,6 @@
 # Magnum quest-chain tracker — public integration API v1
 
-Status: source prototype; native compilation and headed UI verification required. This is a read-only campaign browser, not a new quest engine.
+Status: initial tracker/API compiled and passed pure diagnostics on native run 46316779985; native questline decoder increment requires its own compilation and headed UI verification. This is a read-only campaign browser, not a new quest engine.
 
 ## Optional interface
 
@@ -8,7 +8,7 @@ Status: source prototype; native compilation and headed UI verification required
 - Default **On** (`interface.quest_tracker=1`); Off is 0, stored through the existing atomic settings writer. Save and restart like the other Imperium settings. If there is no settings file or MCM is absent, the tracker defaults to On.
 - Right-edge QUESTS tab in the Comms Node, standard Research and Occult Research screens. Off prevents creation of the overlay/tab and polling its catalog. Disabling the display never modifies quests, factions, saves, progression, or provider registration.
 - The prototype uses the existing orthogonal graph layout; drag/pan, zoom buttons, search, faction/state filtering, pages and a scrollable details inspector. Each page is bounded to 120 visible nodes. Yellow links denote optional/OR dependencies; no fabricated connections for unexposed requirements.
-- Native story mission records are enumerated dynamically after configuration. Native actual offers and completion override provider state. The built-in Imperial, Chaos and Heresy adapters expose verified predecessor, branch, standing and evidence requirements. Generic native/mod questline and strategy condition decoding needs a separate API audit; unknown conditions remain unknown rather than guessed.
+- Native story mission records are enumerated dynamically after configuration. Native actual offers and completion override provider state. The built-in Imperial, Chaos and Heresy adapters expose verified predecessor, branch, standing and evidence requirements. Generic native/mod questline and strategy decoding uses the installed-game audit described below; private script conditions still require explicit provider metadata.
 - No final debriefs, secret solutions or hidden ending text are read by the catalog.
 
 ## API contract
@@ -72,3 +72,9 @@ if (generation != 0)
 ## Acceptance
 
 Native compile; pure API diagnostics for registration, state generations, collision handling, OR group preservation, read-only snapshots and defaults. Headed check: enabled by default; toggle off after restart and verify tab absent; verify Comms/Research and existing crafting drawer remain separate; verify native and custom provider nodes, icons, darkened click/hover behavior, page/filter/zoom, OR links, and no save or quest mutation. Do not equate compile with UI acceptance.
+
+## Native questline interrogation — runner 46316779985
+
+The installed Quasimorph 1.0.4 assemblies were inspected read-only on OLD-CORE30-homebrew. `FactionQuestlineRecord`, `FactionStrategyRecord`, `StoryMissionRecord`, `PerkParameter`, `QuestlineSystem`, and `StoryTriggers` were recovered successfully. `QuestlineSystem.AdvanceQuestline` uses per-faction record order, positive weighted strategy choices and explicit `NextStepOnFail`; a failure without a redirect also advances. `SFinishMissionAny` forms a single OR group, ANDed with all other conditions. Item count, faction and duration operands are paired fields, not standalone gates.
+
+The adapter adds distinct entry and resolution nodes for finite native strategies, preserving the original authored Imperium/Chaos/Heresy adapters. Registered start and success mission launches have different incoming edges. Success conditions link to resolution; they are never mistaken for mission-entry conditions. Failure redirects are shown as conditional branches, with failure and instant-failure condition summaries. Exact native completion and mission offers remain authoritative. Prior strategy success is not inferred from a later active step. Relative progress counters are evaluated only for the actually active strategy; unavailable historical outcomes are unknown. Native declared ALL/ANY item lists are exposed but their exact eligibility predicate remains unknown until `StorySystem` is reviewed. `ICorpBadReputationCount` is described without guessing its predicate. Unrecognized conditions remain unknown. Pure tests cover the grouping semantics and stable, distinct strategy keys; the API is still v1 and now exposes `NativeStrategyKey(questlineId, strategyId, resolution)`. The `native-strategy` provider namespace is reserved. Procedural endless loops are not represented as finite quests. All reads occur only while the tracker is open; no progression, scenario or mission-creation methods are called.

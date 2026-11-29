@@ -39,4 +39,21 @@ Require(QuestTrackerApi.ReadSnapshot().All(x => x.State.Status == QuestDisplaySt
 Require(QuestTrackerApi.ReadSnapshot().Count == 2, "Definitions survive new campaign");
 QuestTrackerApi.RemoveProvider("test.provider");
 Require(QuestTrackerApi.ReadSnapshot().Count == 0, "Provider removal");
+var rows = new[]
+{
+    new NativeQuestCondition(new QuestRequirement("mandatory", "Required standing"), QuestRequirementTruth.Met),
+    new NativeQuestCondition(new QuestRequirement("option_a", "Route A"), QuestRequirementTruth.Unmet, true),
+    new NativeQuestCondition(new QuestRequirement("option_b", "Route B"), QuestRequirementTruth.Met, true)
+};
+var groups = new List<QuestRequirementGroup>();
+var truth = new Dictionary<string, QuestRequirementTruth>();
+NativeQuestConditionGroups.Pack(rows, groups, truth);
+Require(groups.Count == 2 && groups[0].Mode == QuestRequirementMode.All && groups[1].Mode == QuestRequirementMode.Any,
+    "Native AND with one OR group");
+Require(groups[1].Requirements.Count == 2 && truth["option_b"] == QuestRequirementTruth.Met, "Native alternatives retained");
+Require(QuestTrackerApi.NativeStrategyKey("step", "strategy", false) != QuestTrackerApi.NativeStrategyKey("step", "strategy", true),
+    "Entry and resolution keys differ");
+Require(QuestTrackerApi.NativeStrategyKey("ab", "c", false) != QuestTrackerApi.NativeStrategyKey("a", "bc", false),
+    "Strategy identity is unambiguous");
+Reject(() => QuestTrackerApi.PublishDefinitions("native-strategy", new[] { a }), "Reserved native strategy namespace");
 Console.WriteLine("Quest tracker API checks passed.");

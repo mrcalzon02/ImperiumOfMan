@@ -148,6 +148,17 @@ namespace ImperiumOfMan.QuestTracking
         public static string NativeKey(string storyId) => "native:" + ValidateText(storyId, nameof(storyId), 256, true);
         public static string CustomKey(string providerId, string id) => ProviderId(providerId) + ":" + ValidateId(id, nameof(id));
 
+        // Stable key for a native strategy entry or resolution gate; does not register a mission.
+        public static string NativeStrategyKey(string questlineId, string strategyId, bool resolution)
+        {
+            questlineId = ValidateText(questlineId, nameof(questlineId), 256, true);
+            strategyId = ValidateText(strategyId, nameof(strategyId), 256, true);
+            string identity = questlineId.Length.ToString(System.Globalization.CultureInfo.InvariantCulture) + ":" + questlineId + strategyId;
+            using var sha = System.Security.Cryptography.SHA256.Create();
+            string key = BitConverter.ToString(sha.ComputeHash(System.Text.Encoding.UTF8.GetBytes(identity))).Replace("-", "").ToLowerInvariant();
+            return "native-strategy:" + key + (resolution ? ":resolve" : ":enter");
+        }
+
         // Replaces a provider's entire catalog atomically. Call after config registration
         // or whenever its authored definitions change; do not publish hidden endings.
         public static void PublishDefinitions(string providerId, IEnumerable<QuestDefinition> definitions)
@@ -259,7 +270,8 @@ namespace ImperiumOfMan.QuestTracking
         private static string ProviderId(string value)
         {
             value = ValidateId(value, nameof(value));
-            if (string.Equals(value, "native", StringComparison.OrdinalIgnoreCase))
+            if (string.Equals(value, "native", StringComparison.OrdinalIgnoreCase) ||
+                string.Equals(value, "native-strategy", StringComparison.OrdinalIgnoreCase))
                 throw new ArgumentException("The native namespace is reserved.");
             return value;
         }

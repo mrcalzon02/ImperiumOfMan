@@ -25,7 +25,7 @@ namespace ImperiumOfMan
 
         private sealed class KnownQuest
         {
-            internal string Campaign, Issuer;
+            internal string Campaign, Issuer, Details;
             internal int Order;
             internal readonly List<QuestRequirementGroup> Groups = new();
             internal readonly Dictionary<string, QuestRequirementTruth> Truth = new(StringComparer.Ordinal);
@@ -126,6 +126,7 @@ namespace ImperiumOfMan
                 prior = m;
             }
 
+            var nativeStrategies = BuildNativeQuestStrategies(game, known, offered);
             var external = QuestTrackerApi.ReadSnapshot();
             var augments = external.Where(x => !string.IsNullOrEmpty(x.Definition.NativeStoryId))
                 .ToDictionary(x => x.Definition.NativeStoryId, StringComparer.Ordinal);
@@ -140,6 +141,8 @@ namespace ImperiumOfMan
                     // Native IDs may include punctuation beyond public provider IDs.
                     // Preserve the real native key and the registered provider alias, if present.
                     known.TryGetValue(id, out var info);
+                    info ??= new KnownQuest();
+                    AppendDeclaredQuestItems(info, record);
                     augments.TryGetValue(id, out var supplement);
                     var ext = supplement?.Definition;
                     string local = ext?.Id ?? "story";
@@ -151,7 +154,7 @@ namespace ImperiumOfMan
                         factionId: faction, campaign: !string.IsNullOrEmpty(ext?.Campaign) ? ext.Campaign : info?.Campaign ?? QuestFactionName(faction),
                         issuer: !string.IsNullOrEmpty(ext?.Issuer) ? ext.Issuer : info?.Issuer, stationId: station,
                         objective: QuestLabel("story." + id + ".objective0", QuestLabel("story." + id + ".desc", "")),
-                        details: ext?.Details, rewards: rewards, nativeStoryId: id,
+                        details: !string.IsNullOrEmpty(ext?.Details) ? ext.Details : info.Details, rewards: rewards, nativeStoryId: id,
                         opponentFactionId: record.VictimFactionId, iconFactionId: ext?.IconFactionId,
                         order: ext != null && ext.Order > 0 ? ext.Order : info?.Order ?? 0,
                         requirements: ext != null ? ext.RequirementGroups : info?.Groups);
@@ -181,6 +184,7 @@ namespace ImperiumOfMan
                 }
             }
             // Providers can publish entirely script-driven missions, even with no native story record.
+            result.AddRange(nativeStrategies);
             result.AddRange(external.Where(x => !used.Contains(x.Key)));
             return result.AsReadOnly();
         }
