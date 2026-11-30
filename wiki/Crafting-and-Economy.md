@@ -83,5 +83,11 @@ Explosives are a native crafting component and remain valid grenade ingredients.
 
 Use the live Crafting Map for accepted recipes and exact quantities.
 
+
+## Historical recipe indexes
+- [Magnum recipe reference](https://github.com/mrcalzon02/ImperiumOfMan/wiki/Magnum-Recipe-Reference)
+- [Station manufacturing reference](https://github.com/mrcalzon02/ImperiumOfMan/wiki/Station-Recipe-Reference)
+- [Conditional and occult recipe reference](https://github.com/mrcalzon02/ImperiumOfMan/wiki/Conditional-Recipe-Reference)
+
 ---
 [Home](https://github.com/mrcalzon02/ImperiumOfMan/wiki/Home) · Source: [development baseline](https://github.com/mrcalzon02/ImperiumOfMan/commit/8d05cf42e7d2fdf7d4fc53ad50298d176446a843) · [src/Plugin.Industry.cs](https://github.com/mrcalzon02/ImperiumOfMan/blob/8d05cf42e7d2fdf7d4fc53ad50298d176446a843/src/Plugin.Industry.cs) · [src/Plugin.RawMaterialChemistry.cs](https://github.com/mrcalzon02/ImperiumOfMan/blob/8d05cf42e7d2fdf7d4fc53ad50298d176446a843/src/Plugin.RawMaterialChemistry.cs) · [src/Plugin.CraftingIndex.cs](https://github.com/mrcalzon02/ImperiumOfMan/blob/8d05cf42e7d2fdf7d4fc53ad50298d176446a843/src/Plugin.CraftingIndex.cs)

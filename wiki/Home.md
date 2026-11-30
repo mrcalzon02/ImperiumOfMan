@@ -25,6 +25,9 @@ Warhammer 40,000 fan overhaul for Quasimorph. This is the development-source ref
 - [Mercenary Classes](https://github.com/mrcalzon02/ImperiumOfMan/wiki/Mercenary-Classes)
 - [Quest Tracker and Crafting Map](https://github.com/mrcalzon02/ImperiumOfMan/wiki/Quest-Tracker-and-Crafting-Map)
 - [Getting Started](https://github.com/mrcalzon02/ImperiumOfMan/wiki/Getting-Started)
+- [Magnum recipe reference](https://github.com/mrcalzon02/ImperiumOfMan/wiki/Magnum-Recipe-Reference)
+- [Station manufacturing reference](https://github.com/mrcalzon02/ImperiumOfMan/wiki/Station-Recipe-Reference)
+- [Conditional and occult recipe reference](https://github.com/mrcalzon02/ImperiumOfMan/wiki/Conditional-Recipe-Reference)
 
 [Repository](https://github.com/mrcalzon02/ImperiumOfMan)
 

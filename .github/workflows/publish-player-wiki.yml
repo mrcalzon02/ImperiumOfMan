@@ -1,0 +1,40 @@
+name: Publish player wiki
+on:
+  push:
+    branches: [main]
+    paths: ['wiki/**', '.github/workflows/publish-player-wiki.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: player-wiki-publish
+  cancel-in-progress: false
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Publish managed Markdown without deleting unrelated wiki pages
+        shell: bash
+        env:
+          WIKI_TOKEN: ${{ secrets.WIKI_PUBLISH_TOKEN || github.token }}
+        run: |
+          set -euo pipefail
+          auth=$(printf 'x-access-token:%s' "$WIKI_TOKEN" | base64 -w0)
+          echo "::add-mask::$auth"
+          target="https://github.com/${GITHUB_REPOSITORY}.wiki.git"
+          git -c "http.extraHeader=AUTHORIZATION: basic $auth" clone "$target" "$RUNNER_TEMP/player-wiki"
+          cp wiki/*.md "$RUNNER_TEMP/player-wiki/"
+          cd "$RUNNER_TEMP/player-wiki"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -- '*.md'
+          if ! git diff --cached --quiet; then
+            git commit -m "Publish player wiki from ${GITHUB_SHA:0:12}"
+            git -c "http.extraHeader=AUTHORIZATION: basic $auth" push origin HEAD
+          fi
+          local_sha=$(git rev-parse HEAD)
+          remote_sha=$(git -c "http.extraHeader=AUTHORIZATION: basic $auth" ls-remote origin "$(git symbolic-ref HEAD)" | cut -f1)
+          test "$local_sha" = "$remote_sha"
+          echo "Verified wiki commit $local_sha" >> "$GITHUB_STEP_SUMMARY"
+          echo "Markdown pages on wiki: $(find . -maxdepth 1 -name '*.md' | wc -l)" >> "$GITHUB_STEP_SUMMARY"

@@ -18,5 +18,8 @@ Culture and Distillation patterns come from Hollow Signal Depot; Agga/Duggur/Ron
 
 Culture-gated biomass-only singleton recipes: human flesh (9 biomass), skin (3), arm (5), leg (6), skull (5), rib (3), dog meat (3), spider flesh (3), claw (4), joint (4). Imperial T1 chips, preferably Neith. Eligible spoiled organics can be recycled; finished Corpse Starch and Dirty Starch are outputs, not inputs.
 
+
+[Conditional and occult recipe reference](https://github.com/mrcalzon02/ImperiumOfMan/wiki/Conditional-Recipe-Reference) (historical source snapshot).
+
 ---
 [Home](https://github.com/mrcalzon02/ImperiumOfMan/wiki/Home) · Source: [development baseline](https://github.com/mrcalzon02/ImperiumOfMan/commit/8d05cf42e7d2fdf7d4fc53ad50298d176446a843) · [diagnostics/OccultResearchExpansion.md](https://github.com/mrcalzon02/ImperiumOfMan/blob/8d05cf42e7d2fdf7d4fc53ad50298d176446a843/diagnostics/OccultResearchExpansion.md) · [diagnostics/OccultFacilityExpansion.md](https://github.com/mrcalzon02/ImperiumOfMan/blob/8d05cf42e7d2fdf7d4fc53ad50298d176446a843/diagnostics/OccultFacilityExpansion.md) · [diagnostics/OccultCloneVatComponents.md](https://github.com/mrcalzon02/ImperiumOfMan/blob/8d05cf42e7d2fdf7d4fc53ad50298d176446a843/diagnostics/OccultCloneVatComponents.md) · [diagnostics/RegionalOccultAmmoExpansion.md](https://github.com/mrcalzon02/ImperiumOfMan/blob/8d05cf42e7d2fdf7d4fc53ad50298d176446a843/diagnostics/RegionalOccultAmmoExpansion.md) · [diagnostics/RegionalOccultEquipmentMaterials.md](https://github.com/mrcalzon02/ImperiumOfMan/blob/8d05cf42e7d2fdf7d4fc53ad50298d176446a843/diagnostics/RegionalOccultEquipmentMaterials.md)
