@@ -89,28 +89,28 @@
 
 ## Captured physical pattern pools
 
-| Chip | Faction | Tech | Preferred supplier | Possible recipe outputs |
-| --- | --- | --- | --- | --- |
-| Culture Pattern | iom_chaos_undivided | 1 | iomHollowSignalDepot | Raw Clone, Torment Imprint |
-| Distillation Pattern | iom_chaos_undivided | 2 | iomHollowSignalDepot | Essence of Suffering, Gavvakh |
-| Agga Manifestation Pattern | iom_chaos_undivided | 3 | iomOssuaryWorks | Demonic Eye / Agga component |
-| Gannix Tissue Pattern | Tezctlan | 3 | FeatheredTemple | `quasi_venus_rags`, `quasi_venus_feather`, `venus_guts` |
-| Gannix Forge Pattern | Tezctlan | 3 | FeatheredTemple | `venus_armor_plates`, `venus_weapon_parts`, `venus_melee_parts` |
-| Gannix Ammunition Pattern | Tezctlan | 3 | FeatheredTemple | `quasi_basic_ammo`, `quasi_darts_ammo` |
-| Gannix Arms Pattern | Tezctlan | 3 | FeatheredTemple | `bone_knife`, `venus_quasi_pistol_1` |
-| Shartamakhum Pattern | iom_chaos_undivided | 3 | iomCinderCrucible | `mercury_glass`, `mercury_rags`, `mercury_scales`, `mercury_guts`, `quasi_energy_ammo` |
-| Duggur Binding Pattern | iom_chaos_undivided | 4 | iomOssuaryWorks | `moon_guts`, `moon_armor_plates`, `moon_weapon_parts`, `quasi_bolts_ammo`, `moon_mace_1` |
-| Ron Bloodwork Pattern | iom_chaos_undivided | 4 | iomOssuaryWorks | `ron_blood`, `ron_tentacle`, `quasi_ron_medicine_1`, `ron_mask_1` |
-| Scrivnus Relic Pattern | iom_chaos_undivided | 4 | iomOssuaryWorks | `skrivnus_knife` |
-| Ur Furnace Pattern | SheduThousand | 5 | RedTiangong | `mars_skin`, `mars_gear`, `mars_gas_ammo` |
-| Cattaram Crystal Pattern | iom_chaos_undivided | 5 | iomCinderCrucible | `cattaram_geode`, `cattaram_stone`, `cattaram_mine` |
-| Flauros Culture Pattern | iom_chaos_undivided | 5 | iomChainforge | `jupiter_mushrooms`, `jupiter_grass`, `jupiter_guts` |
-| Flauros Ordnance Pattern | iom_chaos_undivided | 5 | iomChainforge | `flauros_ammo`, `spore_mine` |
-| Mars Core Replacement Pattern | SheduThousand | 5 | RedTiangong | `mars_cyborg_head`, `mars_cyborg_chest`, `mars_cyborg_stomach` |
-| Mars Limb Replacement Pattern | SheduThousand | 5 | RedTiangong | `mars_cyborg_knee`, `mars_cyborg_hand`, `mars_cyborg_leg` |
-| Tezctlan Graft Pattern | Tezctlan | 6 | FeatheredTemple | `warp_armor`, `steadfast_heart` |
-| Xiomara Graft Pattern | XiomaraMasks | 6 | FeatheredTemple | `blood_dance` |
-| Gannix Graft Pattern | ChurchGannix | 6 | Gloria | `stunning_stride` |
-| Soulforge Relic Pattern | iom_chaos_undivided | 6 | iomBlackMeridian | `quasi_repair_kit`, `impaler` |
+| Chip | Faction | Tech | Preferred supplier | Possible recipe outputs | Pool size (historical) | Expected unique unlocks / access screen |
+| --- | --- | --- | --- | --- | ---: | --- |
+| Culture Pattern | iom_chaos_undivided | 1 | iomHollowSignalDepot | Raw Clone, Torment Imprint | 2 | One roll/physical chip; duplicate dilution increases as learned pool grows; validate rank, supplier and current pool |
+| Distillation Pattern | iom_chaos_undivided | 2 | iomHollowSignalDepot | Essence of Suffering, Gavvakh | 2 | One roll/physical chip; duplicate dilution increases as learned pool grows; validate rank, supplier and current pool |
+| Agga Manifestation Pattern | iom_chaos_undivided | 3 | iomOssuaryWorks | Demonic Eye / Agga component | 1 | One roll/physical chip; targeted output; validate rank, supplier and current pool |
+| Gannix Tissue Pattern | Tezctlan | 3 | FeatheredTemple | `quasi_venus_rags`, `quasi_venus_feather`, `venus_guts` | 3 | One roll/physical chip; duplicate dilution increases as learned pool grows; validate rank, supplier and current pool |
+| Gannix Forge Pattern | Tezctlan | 3 | FeatheredTemple | `venus_armor_plates`, `venus_weapon_parts`, `venus_melee_parts` | 3 | One roll/physical chip; duplicate dilution increases as learned pool grows; validate rank, supplier and current pool |
+| Gannix Ammunition Pattern | Tezctlan | 3 | FeatheredTemple | `quasi_basic_ammo`, `quasi_darts_ammo` | 2 | One roll/physical chip; duplicate dilution increases as learned pool grows; validate rank, supplier and current pool |
+| Gannix Arms Pattern | Tezctlan | 3 | FeatheredTemple | `bone_knife`, `venus_quasi_pistol_1` | 2 | One roll/physical chip; duplicate dilution increases as learned pool grows; validate rank, supplier and current pool |
+| Shartamakhum Pattern | iom_chaos_undivided | 3 | iomCinderCrucible | `mercury_glass`, `mercury_rags`, `mercury_scales`, `mercury_guts`, `quasi_energy_ammo` | 5 | One roll/physical chip; duplicate dilution increases as learned pool grows; validate rank, supplier and current pool |
+| Duggur Binding Pattern | iom_chaos_undivided | 4 | iomOssuaryWorks | `moon_guts`, `moon_armor_plates`, `moon_weapon_parts`, `quasi_bolts_ammo`, `moon_mace_1` | 5 | One roll/physical chip; duplicate dilution increases as learned pool grows; validate rank, supplier and current pool |
+| Ron Bloodwork Pattern | iom_chaos_undivided | 4 | iomOssuaryWorks | `ron_blood`, `ron_tentacle`, `quasi_ron_medicine_1`, `ron_mask_1` | 4 | One roll/physical chip; duplicate dilution increases as learned pool grows; validate rank, supplier and current pool |
+| Scrivnus Relic Pattern | iom_chaos_undivided | 4 | iomOssuaryWorks | `skrivnus_knife` | 1 | One roll/physical chip; targeted output; validate rank, supplier and current pool |
+| Ur Furnace Pattern | SheduThousand | 5 | RedTiangong | `mars_skin`, `mars_gear`, `mars_gas_ammo` | 3 | One roll/physical chip; duplicate dilution increases as learned pool grows; validate rank, supplier and current pool |
+| Cattaram Crystal Pattern | iom_chaos_undivided | 5 | iomCinderCrucible | `cattaram_geode`, `cattaram_stone`, `cattaram_mine` | 3 | One roll/physical chip; duplicate dilution increases as learned pool grows; validate rank, supplier and current pool |
+| Flauros Culture Pattern | iom_chaos_undivided | 5 | iomChainforge | `jupiter_mushrooms`, `jupiter_grass`, `jupiter_guts` | 3 | One roll/physical chip; duplicate dilution increases as learned pool grows; validate rank, supplier and current pool |
+| Flauros Ordnance Pattern | iom_chaos_undivided | 5 | iomChainforge | `flauros_ammo`, `spore_mine` | 2 | One roll/physical chip; duplicate dilution increases as learned pool grows; validate rank, supplier and current pool |
+| Mars Core Replacement Pattern | SheduThousand | 5 | RedTiangong | `mars_cyborg_head`, `mars_cyborg_chest`, `mars_cyborg_stomach` | 3 | One roll/physical chip; duplicate dilution increases as learned pool grows; validate rank, supplier and current pool |
+| Mars Limb Replacement Pattern | SheduThousand | 5 | RedTiangong | `mars_cyborg_knee`, `mars_cyborg_hand`, `mars_cyborg_leg` | 3 | One roll/physical chip; duplicate dilution increases as learned pool grows; validate rank, supplier and current pool |
+| Tezctlan Graft Pattern | Tezctlan | 6 | FeatheredTemple | `warp_armor`, `steadfast_heart` | 2 | One roll/physical chip; duplicate dilution increases as learned pool grows; validate rank, supplier and current pool |
+| Xiomara Graft Pattern | XiomaraMasks | 6 | FeatheredTemple | `blood_dance` | 1 | One roll/physical chip; targeted output; validate rank, supplier and current pool |
+| Gannix Graft Pattern | ChurchGannix | 6 | Gloria | `stunning_stride` | 1 | One roll/physical chip; targeted output; validate rank, supplier and current pool |
+| Soulforge Relic Pattern | iom_chaos_undivided | 6 | iomBlackMeridian | `quasi_repair_kit`, `impaler` | 2 | One roll/physical chip; duplicate dilution increases as learned pool grows; validate rank, supplier and current pool |
 
 [Home](https://github.com/mrcalzon02/ImperiumOfMan/wiki/Home) · [Crafting and economy](https://github.com/mrcalzon02/ImperiumOfMan/wiki/Crafting-and-Economy)
