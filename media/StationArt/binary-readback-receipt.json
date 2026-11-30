@@ -1,0 +1,12 @@
+{
+  "runtimeSource": "8c822921d67be0100afd58eb268c9f0c9a6eec31",
+  "verifiedBinaryResources": 18,
+  "verifiedBytes": 1677606,
+  "method": "Fetched all 18 committed resource blobs as base64 and compared each to the deterministic generator output; all equal.",
+  "offlineRender": {
+    "path": "media/StationArt/world-map-texture-review.png",
+    "sha": "d9b22b26698f79a9b41d4d7f9fe8eb224e1ddc19",
+    "bytes": 1770443
+  },
+  "nativeRun": 46394403969
+}
