@@ -128,7 +128,7 @@
         <EmbeddedResource Include="Art\**\*.png;$(RepositoryRoot)\unityproj\ImperiumOfMan\Assets\ImperiumOfManMod\Weapons\Judgement\*.png;$(RepositoryRoot)\unityproj\ImperiumOfMan\Assets\ImperiumOfManMod\Weapons\Powerblade\*.png;$(RepositoryRoot)\media\Mechanicus\Mechanicus-Mars-CRT.png">
             <LogicalName>ImperiumOfMan.Art.%(Filename)%(Extension)</LogicalName>
         </EmbeddedResource>
-        <EmbeddedResource Include="Art\ChaosUndivided\Models\*.meshbytes;Art\ChaosUndivided\EquipmentModels\*.meshbytes;Art\Imperial\EquipmentModels\*.meshbytes">
+        <EmbeddedResource Include="Art\ChaosUndivided\Models\*.meshbytes;Art\ChaosUndivided\EquipmentModels\*.meshbytes;Art\Imperial\EquipmentModels\*.meshbytes;Art\Deployables\WorldModels\*.meshbytes">
             <LogicalName>ImperiumOfMan.Art.%(Filename)%(Extension)</LogicalName>
         </EmbeddedResource>
         <EmbeddedResource Include="$(RepositoryRoot)\unityproj\ImperiumOfMan\Assets\ImperiumOfManMod\Portraits\ChaosUndividedComms.png;$(RepositoryRoot)\unityproj\ImperiumOfMan\Assets\ImperiumOfManMod\Faction\ChaosUndivided\*.png">
