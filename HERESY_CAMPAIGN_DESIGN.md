@@ -53,3 +53,22 @@ After completing The Inner Writ (mission 20), the Magnum is officially declared 
 ## Build repair and fixture handoff
 
 Native run [46294990247](https://github.com/mrcalzon02/Dens-Mortis/actions/runs/46294990247) failed with CS1003 at the old/new route-list boundary. The missing separator is corrected. Fixture activation is now process-scoped through `IOM_HERESY_FIXTURE=fixture-slot-2`, supplied only by the protected headed session; a disk marker can enable only the ordinary preview with its genuine campaign prerequisite. Slot 2 remains mandatory for fixture activation. No persistent preview marker is installed by the runner. The previous compiled candidate 9392ab1 did not contain these changes; compile and headed acceptance must be performed on this corrected source.
+
+## Endgame encounter refactor — current design supersedes earlier tier-based population
+
+The player has already completed the first twenty Imperial quests. All ten Heresy quests use native mission difficulty 5 and story display difficulty 11; enemy equipment tier remains exclusively an authored roster/equipment selector. The original tier 1–2 Guard progression and tiers 3–11 specialist choices remain unchanged. No player equipment downgrade, faction technology rollback, or tier-based quest unlock is introduced.
+
+| Quest | Base hostile points per deck | Regular roster target | Supplemental roster ceiling | Base item points |
+|---|---:|---:|---:|---:|
+| 21 | 2400 | 88 | 120 | 900 |
+| 22 | 2600 | 76 | 112 | 960 |
+| 23 | 2700 | 72 | 104 | 980 |
+| 24 | 2800 | 68 | 100 | 1000 |
+| 25 | 2900 | 64 | 96 | 1020 |
+| 26 | 3000 | 60 | 92 | 1040 |
+| 27 | 3100 | 56 | 88 | 1060 |
+| 28 | 3200 | 52 | 84 | 1080 |
+| 29 | 3300 | 48 | 80 | 1100 |
+| 30 | 3500 | 44 | 76 | 1200 |
+
+These are provisional normal-preset generation targets, not measured physical spawn counts. Hostile and item budgets respect native preset multipliers. The scoped regular-enemy roll adds bounded whole-squad reserves only when below target; it never clones guaranteed specialist formations, the Chaplain, VIP or event groups. Already-native squads are retained even if their count exceeds the supplemental ceiling; no additional squads are added in that case. Existing non-Heresy campaign doubling remains intact. The opening Hesperia profile grows to 84×78 to support more infantry. Existing offered plans migrate when a previously ungenerated floor is populated; no direct save edits or rewriting already-generated floors. Actual placement, FPS and encounter balance still require headed evidence. No additional reinforcement-wave mechanic is implemented in this increment.

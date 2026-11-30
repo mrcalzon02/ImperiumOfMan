@@ -30,10 +30,39 @@ namespace ImperiumOfMan
         internal string EvidenceTrigger => Id + "_evidence_verified";
         internal string IssuerLabel => Issuer + " — " + Office;
         internal string Matchup => "Magnum vs Imperium";
+        internal HeresyEncounter Encounter => HeresyCampaign.EncounterFor(Number);
 
         // Mission 21 deliberately opens with PDF troops before Cadian reinforcements.
         internal int EnemyTier(string stage) => MinimumTier < MaximumTier && stage == "stage1"
             ? MinimumTier : MaximumTier;
+    }
+
+    // Endgame encounter pressure is a separately authored axis. None of these
+    // numbers is derived from the enemy equipment tier or live faction tech.
+    internal sealed class HeresyEncounter
+    {
+        internal readonly int HostilePoints, ItemPoints, MinimumRoster, MaximumRoster;
+        internal readonly string ForceName;
+        internal int MissionDifficulty => 5;
+        // Native story rating: show the same endgame rating independently of equipment.
+        internal int ShownDifficulty => 11;
+
+        internal HeresyEncounter(int hostilePoints, int itemPoints, int minimumRoster, int maximumRoster, string forceName)
+        {
+            HostilePoints = hostilePoints; ItemPoints = itemPoints;
+            MinimumRoster = minimumRoster; MaximumRoster = maximumRoster; ForceName = forceName;
+        }
+
+        internal int RosterTarget(float monsterScale)
+        {
+            // Respect lower difficulty settings; bound supplemental groups on the
+            // higher settings without rewriting the game's original roster.
+            return Math.Min(MaximumRoster, Math.Max(0, (int)Math.Round(MinimumRoster *
+                Math.Max(0f, monsterScale), MidpointRounding.AwayFromZero)));
+        }
+
+        internal bool CanAddReserve(int current, int members, int target) =>
+            members > 0 && current < target && current + members <= MaximumRoster;
     }
 
     internal static class HeresyCampaign
@@ -50,6 +79,30 @@ namespace ImperiumOfMan
         internal const string Countermand = "iom_magnum_heresy_countermanded";
         internal const string ChaplainRole = "iom_heresy_chaplain";
         internal const string CampaignName = "The Writ of Heresy";
+
+        // Initial calibration per combat deck at the normal monster-point setting.
+        // The first encounter deliberately has the highest infantry headcount.
+        // Native placement may still reject squads where there is no valid room.
+        private static readonly HeresyEncounter[] Encounters =
+        {
+            new(2400, 900, 88, 120, "Massed PDF and Cadian Guardsmen"),
+            new(2600, 960, 76, 112, "Arbites, Valhallans and Steel Legion"),
+            new(2700, 980, 72, 104, "Elysian assault formations"),
+            new(2800, 1000, 68, 100, "Krieg siege formations"),
+            new(2900, 1020, 64, 96, "Tempestus Scions"),
+            new(3000, 1040, 60, 92, "Skitarii detachments"),
+            new(3100, 1060, 56, 88, "Sisters of Battle"),
+            new(3200, 1080, 52, 84, "Ordo Xenos formations"),
+            new(3300, 1100, 48, 80, "Grey Knights and supporting guards"),
+            new(3500, 1200, 44, 76, "Golden Paladins and the Chaplain")
+        };
+
+        internal static HeresyEncounter EncounterFor(int missionNumber)
+        {
+            int index = missionNumber - 21;
+            if (index < 0 || index >= Encounters.Length) throw new ArgumentOutOfRangeException(nameof(missionNumber));
+            return Encounters[index];
+        }
 
         private static readonly HeresyMission[] Definitions =
         {

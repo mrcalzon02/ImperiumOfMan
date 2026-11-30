@@ -104,7 +104,10 @@ namespace ImperiumOfMan
             HeresyMission prior = null;
             foreach (var m in HeresyCampaign.Missions)
             {
-                var info = new KnownQuest { Campaign = "The Writ of Heresy", Order = m.Number, Issuer = m.IssuerLabel };
+                var info = new KnownQuest { Campaign = "The Writ of Heresy", Order = m.Number, Issuer = m.IssuerLabel,
+                    Details = "Endgame encounter\nOpposing forces: " + m.Encounter.ForceName +
+                        "\nEnemy equipment tier: " + (m.MinimumTier == m.MaximumTier ? m.MaximumTier.ToString() :
+                            m.MinimumTier + "–" + m.MaximumTier) + "\nEquipment tier describes the garrison, not player progression." };
                 if (prior == null)
                 {
                     info.Groups.Add(new QuestRequirementGroup(QuestRequirementMode.Any,

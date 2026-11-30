@@ -13,6 +13,18 @@ Require(HeresyCampaign.Missions.Select(m => m.MaximumTier).SequenceEqual(Enumera
 Require(HeresyCampaign.Missions[0].MinimumTier == 1 && HeresyCampaign.Missions[9].Station == "iomTitan", "PDF through Titan");
 Require(HeresyCampaign.Missions[0].EnemyTier("stage1") == 1 && HeresyCampaign.Missions[0].EnemyTier("stage2") == 2, "PDF then Cadians");
 Require(HeresyCampaign.Missions.Skip(1).All(m => m.EnemyTier("stage1") == m.MaximumTier), "Specialist tiers fixed");
+Require(HeresyCampaign.Missions.All(m => m.Encounter.MissionDifficulty == 5 && m.Encounter.ShownDifficulty == 11), "All missions endgame difficulty");
+Require(HeresyCampaign.Missions[0].Encounter.HostilePoints >= 2400 && HeresyCampaign.Missions[0].Encounter.MinimumRoster >= 80, "Opening massed Guard assault");
+Require(HeresyCampaign.Missions[0].Encounter.MinimumRoster > HeresyCampaign.Missions[9].Encounter.MinimumRoster, "Guard hordes vs elite garrisons");
+foreach (var m in HeresyCampaign.Missions)
+{
+    var e = m.Encounter;
+    Require(e.HostilePoints >= 2400 && e.ItemPoints >= 900 && e.MinimumRoster > 0 && e.MaximumRoster >= e.MinimumRoster, "Independent per-quest budget");
+    Require(e.RosterTarget(1f) == e.MinimumRoster && e.RosterTarget(.5f) < e.MinimumRoster && e.RosterTarget(10f) <= e.MaximumRoster, "Bounded difficulty scaling");
+    Require(!e.CanAddReserve(e.MaximumRoster, 1, e.MaximumRoster), "Reserve cap");
+    Require(!e.CanAddReserve(e.MinimumRoster, 1, e.MinimumRoster), "No additions when target met");
+    Require(e.CanAddReserve(e.MinimumRoster - 1, 1, e.MinimumRoster), "Whole squad top-up");
+}
 var fixtureFlags = new HashSet<string> { HeresyCampaign.FixturePrerequisite };
 Require(HeresyCampaign.CanDeclare(fixtureFlags.Contains) && !fixtureFlags.Contains(HeresyCampaign.Prerequisite), "Fixture prerequisite does not impersonate Inner Writ completion");
 Require(HeresyCampaign.Next(Passed) == null && !HeresyCampaign.CanDeclare(Passed), "No early activation");

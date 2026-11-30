@@ -142,7 +142,7 @@ namespace ImperiumOfMan
                 [1523, 3523, 3376], [1522, 2389, 2395]),
 
             // Magnum 21–30: Imperial investigation routes.
-            new("condemnation", "Hesperia detention and dispatch precinct", (64, 58, 14, 7), (Direction.Right, Direction.Up),
+            new("condemnation", "Hesperia detention and dispatch precinct", (84, 78, 22, 10), (Direction.Right, Direction.Up),
                 "++-++", "-+-++", [3440, 3442], [3443, 951], [1006, 370], [1024, 3444, 3445, 3450, 3558],
                 [3441, 952, 995], [3448, 3449, 3545]),
             new("appeal_in_blood", "Terra judicial chambers", (72, 66, 18, 8), (Direction.Left, Direction.Up),

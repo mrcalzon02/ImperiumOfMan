@@ -113,7 +113,7 @@ namespace ImperiumOfMan
                     Id = m.Id, StationId = m.Station, BeneficiaryFactionId = HeresyCampaign.PlayerIdentity,
                     VictimFactionId = ItemCategory, QuestlineOwnerId = HeresyCampaign.PlayerIdentity,
                     PrizeItems = [], WinCondition = condition, WinConditionParameters = parameters,
-                    AddTriggersOnCompletion = [], MinTechLevel = tier, ShownDifficulty = tier,
+                    AddTriggersOnCompletion = [], MinTechLevel = tier, ShownDifficulty = m.Encounter.ShownDifficulty,
                     FactionIdsByStages = [], ItemsPointsByStages = [], MonsterPointsByStages = [],
                     ItemsRequirement = [], ItemsRequirementAny = []
                 });
@@ -255,8 +255,10 @@ namespace ImperiumOfMan
                 IsStoryMission = true, StoryId = m.Id, StationId = station.Id,
                 BeneficiaryFactionId = HeresyCampaign.PlayerIdentity, VictimFactionId = ItemCategory,
                 CreationTime = now, ExpireTime = now.AddYears(100),
+                // MinTechLevel is the native enemy-equipment field, never a player unlock gate.
+                // Actual enemy tier is pinned below; all raids are endgame difficulty.
                 BramfaturaId = HeresyNoBramfatura, StagesNameId = m.Id, MinTechLevel = tier,
-                MissionDifficulty = m.Number == 30 ? 5 : Math.Min(4, Math.Max(2, (tier + 2) / 3)),
+                MissionDifficulty = m.Encounter.MissionDifficulty,
                 WorldStructure = new GameWorldStructure(), BeneficiaryReputationDelta = 0, VictimReputationDelta = 0,
                 ProcMissionType = m.Objective switch
                 {
@@ -270,7 +272,6 @@ namespace ImperiumOfMan
             var factory = state.Get<MissionFactory>();
             factory.GenerateProceduralStructure(mission, template, sponsor, ItemCategory, HeresyRoster(tier));
             var preset = state.Get<Difficulty>().Preset;
-            var garrisons = FormationPatrols.Where(f => f.Tier == tier).ToArray();
             int stageIndex = 0;
             foreach (var entry in mission.LocationPlans.OrderBy(e => e.Key, StringComparer.Ordinal))
             {
@@ -284,10 +285,16 @@ namespace ImperiumOfMan
                     plan.MonstersTableIds.RemoveAll(t => t == HeresyRoster(tier));
                     plan.MonstersTableIds.Add(HeresyRoster(deckTier));
                 }
-                plan.ItemsPointsLimit = Mathf.RoundToInt((160 + 55 * deckTier) * preset.ItemPoints);
-                plan.MonstersPointsLimit = Mathf.RoundToInt((360 + 110 * deckTier) * preset.MonsterPoints);
-                // Existing formation patch guarantees one specialist formation in each deck.
+                // Encounter points are independent of the roster's equipment tier.
+                plan.ItemsPointsLimit = Mathf.RoundToInt(m.Encounter.ItemPoints * preset.ItemPoints);
+                plan.MonstersPointsLimit = Mathf.RoundToInt(m.Encounter.HostilePoints * preset.MonsterPoints);
+                plan.CustomParameters[HeresyPopulationProfileKey] = HeresyPopulationProfileVersion;
+                plan.CustomParameters[HeresyPopulationTargetKey] = m.Encounter.RosterTarget(preset.MonsterPoints)
+                    .ToString(System.Globalization.CultureInfo.InvariantCulture);
+                // Existing formation patch guarantees a specialist formation at this deck's tier.
+                var garrisons = FormationPatrols.Where(f => f.Tier == deckTier).ToArray();
                 if (garrisons.Length > 0) plan.MonstersTableIds.Add(garrisons[stageIndex++ % garrisons.Length].GarrisonTable);
+                Debug.Log($"[Cvar_ImperiumOfMan] Heresy encounter {m.Number}/{entry.Key}: enemy tier={deckTier}; difficulty={m.Encounter.MissionDifficulty}; hostile points={plan.MonstersPointsLimit}; requested roster={m.Encounter.RosterTarget(preset.MonsterPoints)}");
             }
             if (m.Objective == HeresyObjective.Hunt)
             {
