@@ -1,0 +1,146 @@
+[
+  {
+    "name": "phalanx_pattern",
+    "triangles": 1440,
+    "vertices": 2856,
+    "atlas": [
+      512,
+      256
+    ],
+    "firstVertex": [
+      5.65,
+      0,
+      -0.6
+    ],
+    "meshBytes": 74412,
+    "textureBytes": 132186
+  },
+  {
+    "name": "black_meridian_pattern",
+    "triangles": 1320,
+    "vertices": 2592,
+    "atlas": [
+      512,
+      256
+    ],
+    "firstVertex": [
+      5.65,
+      0,
+      -0.6
+    ],
+    "meshBytes": 67692,
+    "textureBytes": 132186
+  },
+  {
+    "name": "primaris_foundry_pattern",
+    "triangles": 756,
+    "vertices": 1416,
+    "atlas": [
+      512,
+      256
+    ],
+    "firstVertex": [
+      -5.9,
+      1,
+      -0.46
+    ],
+    "meshBytes": 37404,
+    "textureBytes": 132186
+  },
+  {
+    "name": "asteroid_imperial_mine",
+    "triangles": 904,
+    "vertices": 1794,
+    "atlas": [
+      512,
+      256
+    ],
+    "firstVertex": [
+      2.60959,
+      -0.18746,
+      -2.13383
+    ],
+    "meshBytes": 46740,
+    "textureBytes": 132186
+  },
+  {
+    "name": "asteroid_imperial_habitat",
+    "triangles": 1044,
+    "vertices": 2094,
+    "atlas": [
+      512,
+      256
+    ],
+    "firstVertex": [
+      2.75398,
+      0.03219,
+      -2.21582
+    ],
+    "meshBytes": 54420,
+    "textureBytes": 132186
+  },
+  {
+    "name": "asteroid_imperial_tankfarm",
+    "triangles": 1120,
+    "vertices": 2154,
+    "atlas": [
+      512,
+      256
+    ],
+    "firstVertex": [
+      1.85223,
+      0.03826,
+      -2.56994
+    ],
+    "meshBytes": 56532,
+    "textureBytes": 132186
+  },
+  {
+    "name": "asteroid_imperial_relay",
+    "triangles": 1008,
+    "vertices": 1986,
+    "atlas": [
+      512,
+      256
+    ],
+    "firstVertex": [
+      2.53286,
+      0.00749,
+      -2.53652
+    ],
+    "meshBytes": 51828,
+    "textureBytes": 132186
+  },
+  {
+    "name": "asteroid_chaos_forge",
+    "triangles": 988,
+    "vertices": 1950,
+    "atlas": [
+      512,
+      256
+    ],
+    "firstVertex": [
+      2.81966,
+      0.13547,
+      -2.22127
+    ],
+    "meshBytes": 50868,
+    "textureBytes": 132186
+  },
+  {
+    "name": "asteroid_chaos_shrine",
+    "triangles": 922,
+    "vertices": 1848,
+    "atlas": [
+      512,
+      256
+    ],
+    "firstVertex": [
+      2.70068,
+      -0.0995,
+      -2.14628
+    ],
+    "meshBytes": 48036,
+    "textureBytes": 132186
+  }
+]
