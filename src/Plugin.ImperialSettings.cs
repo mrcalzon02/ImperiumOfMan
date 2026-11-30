@@ -110,6 +110,8 @@ namespace ImperiumOfMan
                 "Optional unique native rooms. Zero disables the extra-room pass.");
             AddImperialOption("Rooms", "Room variety", "rooms.extra_floor_budget", "Additional floor tiles", 240, 0, 240,
                 "Total optional-room floor budget. Geometry audits still decide what fits.");
+            AddImperialOption("Rooms", "Field facilities", "rooms.field_facilities", "Mid-mission crafting facilities", 1, 0, 1,
+                "Place native crafting benches, galleys and supported processing machinery on service decks of long clean Imperial raids. Native ingredients and recipes apply. Restart required.", ["Off", "On"]);
             AddImperialOption("Rooms", "Native furnishings", "rooms.furniture_limit", "Extra props per floor", 48, 0, 48,
                 "Maximum additional native props, subject to safe footprints and connectivity.");
             AddImperialOption("Rooms", "Native furnishings", "rooms.furniture_per_room", "Extra props per room", 3, 0, 3,

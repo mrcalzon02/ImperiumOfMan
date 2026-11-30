@@ -160,6 +160,7 @@ namespace ImperiumOfMan
             var reserved = new HashSet<CellPosition>(obstacles.Obstacles
                 .Where(obstacle => obstacle.Occupy || obstacle.Interactable || obstacle.IsAttackable)
                 .SelectMany(obstacle => obstacle.OccupiedCells));
+            ReserveFieldFacilityApproaches(metadata, reserved);
             reserved.UnionWith(metadata.LevelEntries.Select(entry => entry.Position));
             reserved.UnionWith(metadata.LevelExits.Select(exit => exit.Position));
             var generatedRooms = state.Get<LocationMetadata>().GeneratedRooms;

@@ -50,4 +50,17 @@ flags.Add(HeresyCampaign.Countermand);
 Require(HeresyCampaign.Status(Passed) == HeresyStatus.Countermanded, "Reinstatement");
 Require(!HeresyCampaign.BlocksOrdinaryImperialContracts(Passed) && HeresyCampaign.Next(Passed) == null, "Ordinary contracts resumed");
 Require(!HeresyCampaign.ClaimsStation && !HeresyCampaign.ChangesImperialReputation, "No world mutation");
+for (int count = 1; count <= 7; count++)
+{
+    var service = Enumerable.Range(1, count).Where(i => ImperialFieldFacilities.ForDeck(i, count) != ImperialFacilityKind.None).ToArray();
+    Require(ImperialFieldFacilities.ForDeck(1, count) == ImperialFacilityKind.None &&
+        ImperialFieldFacilities.ForDeck(count, count) == ImperialFacilityKind.None, "No entry or final objective facilities");
+    Require(service.Length == Math.Max(0, (count - 1) / 2), "Even interior service decks");
+    Require(service.All(i => (ImperialFieldFacilities.ForDeck(i, count) &
+        (ImperialFacilityKind.Workshop | ImperialFacilityKind.Galley)) ==
+        (ImperialFacilityKind.Workshop | ImperialFacilityKind.Galley)), "Workshops and galleys paired");
+    Require(service.Count(i => (ImperialFieldFacilities.ForDeck(i, count) & ImperialFacilityKind.Processing) != 0) ==
+        (count >= 3 ? 1 : 0), "One specialized processing deck");
+}
+Require(ImperialFieldFacilities.StageNumber("arrival") == -1 && ImperialFieldFacilities.StageNumber("stage7") == 7, "Combat deck ordinals");
 Console.WriteLine("Heresy campaign progression checks passed.");

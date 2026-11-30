@@ -11,7 +11,7 @@ namespace ImperiumOfMan
         private enum ImperialRoomTheme
         {
             General, Corridor, Lift, Cargo, Workshop, Medical, Laboratory,
-            Ceremonial, Relay, Objective, Archive, Security, Quarters, Utility, Survey
+            Ceremonial, Relay, Objective, Archive, Security, Quarters, Utility, Survey, Galley
         }
 
         // These are route-derived candidate families, not claims about every
@@ -63,6 +63,9 @@ namespace ImperiumOfMan
         private static ImperialRoomTheme ImperialThemeFromFixture(MapObstacle obstacle)
         {
             if (obstacle == null) return ImperialRoomTheme.General;
+            string compact = new string((obstacle.name ?? "").ToLowerInvariant().Where(char.IsLetterOrDigit).ToArray());
+            if (compact.Contains("kitchen") || compact.Contains("cooking") || compact.Contains("galley") ||
+                compact.Contains("cookstove") || compact.Contains("foodprocessor")) return ImperialRoomTheme.Galley;
             var area = NativeFixtureArea(obstacle).Area;
             if (area != NativePresetArea.General && area != NativePresetArea.Cargo)
                 return ImperialThemeFromArea(area);
@@ -90,7 +93,7 @@ namespace ImperiumOfMan
             var actual = obstacles.Where(obstacle => room.ContainsPos(obstacle.Position))
                 .Select(ImperialThemeFromFixture)
                 .Where(theme => theme is ImperialRoomTheme.Archive or ImperialRoomTheme.Security or
-                    ImperialRoomTheme.Quarters or ImperialRoomTheme.Utility)
+                    ImperialRoomTheme.Quarters or ImperialRoomTheme.Utility or ImperialRoomTheme.Galley)
                 .GroupBy(theme => theme).OrderByDescending(group => group.Count())
                 .ThenBy(group => group.Key).FirstOrDefault();
             if (actual != null) return actual.Key;
