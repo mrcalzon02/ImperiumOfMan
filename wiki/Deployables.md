@@ -1,21 +1,23 @@
 # Deployables
 
+**Balance screening:** the comparison column identifies the relevant native comparison and risk for every catalog row (groups may contain several items). It does not imply measured live parity. See [overall evaluation](https://github.com/mrcalzon02/ImperiumOfMan/wiki/Balance-Evaluation) and [economy and entities](https://github.com/mrcalzon02/ImperiumOfMan/wiki/Balance-Economy-and-Entities).
+
 
 Imperial support patterns each contain one randomly selected Magnum recipe from a pool of conventional munitions, mines, battlefield devices, repair and recovery equipment, and native deployable allies. The table lists the possible recipes at each tier. The items retain their native models, ammunition families, and deployment behavior. Patterns enter Imperial chip stock at the listed tier and are stocked at the supplier. Existing workbench recipes and other factions' unlocks still apply. AnCom supplies the manufacturing patterns for medium cartridges and flechette shells, and the Imperium also trades finished rounds.
 
-| Imperial tech | Supplier | New support stock and fabrication |
-| --- | --- | --- |
-| **1** | Phobos | Small rounds, nail bolts, makeshift cells, stun grenades, improvised fragmentation grenades, fragmentation mines, throwing knives, Automap, Quasi Sensor, human defibrillator and robot revival device. |
-| **2** | Havoc | Ballistic turret, industrial robot, body parts and drill assembly, melee repair kit, standard BatteryCells, sawblades, police cartridges, shotgun slugs, improvised smoke and incendiaries. Havoc also stocks robot parts crates. |
-| **3** | Luna | Fire turret, recreational robot, body parts and blade assembly, engineering repair kit, burst ammunition, Dilthey cells, Heavy rifle loads, standard fragmentation, high-explosive and toxic grenades. |
-| **4** | Foundry Primaris | Energy turret, security robot, body parts and machine gun assembly, deployable cover, firearm and technical repair kits, standard rifle ammunition, expanding small rounds, smoke and thermal grenades. |
-| **5** | Broadsword Station | Security drone, standard rockets, gas trade stock, Cold cartridges and explosive shotgun shells. Gas production is a shared material foundation and is omitted from new chip rolls. |
-| **6** | Golden Throne | Armor repair, nanoinjector, Plasma rifle rounds, Heavy flak, poisoned sawblades, frost and toxic gas grenades, and nanorobot grenades. |
-| **7** | Foundry Primaris | Incendiary rockets and Heavy rounds, Dragon shotgun shells, and Hellfire Grenades. |
-| **8** | Golden Throne | Deployable energy barrier and armor-piercing rifle rounds. |
-| **9** | Phobos | Frost Grenades, Toxic ammunition and poison rockets. |
-| **10** | Titan Fortress-Monastery | Nuclear rocket ammunition and its manufacture pattern. |
-| **11** | Golden Throne | Forward stock of energy turrets, energy barriers, security robots, drones and technical repair kits alongside Golden Paladin requisitions. Earlier support patterns and manufacturing remain available. |
+| Imperial tech | Supplier | New support stock and fabrication | Balance comparison / risk |
+| --- | --- | --- | --- |
+| **1** | Phobos | Small rounds, nail bolts, makeshift cells, stun grenades, improvised fragmentation grenades, fragmentation mines, throwing knives, Automap, Quasi Sensor, human defibrillator and robot revival device. | Compare native use cost, damage/AP, status and ammo-family compatibility; Compare native deployable HP/AP, ally action value, salvage and recurring cost; Check ownership, full-batch rate, freight, stock scarcity and earliest availability. |
+| **2** | Havoc | Ballistic turret, industrial robot, body parts and drill assembly, melee repair kit, standard BatteryCells, sawblades, police cartridges, shotgun slugs, improvised smoke and incendiaries. Havoc also stocks robot parts crates. | Compare native use cost, damage/AP, status and ammo-family compatibility; Compare native deployable HP/AP, ally action value, salvage and recurring cost; Compare native healing/repair or status removal per use and AP. |
+| **3** | Luna | Fire turret, recreational robot, body parts and blade assembly, engineering repair kit, burst ammunition, Dilthey cells, Heavy rifle loads, standard fragmentation, high-explosive and toxic grenades. | Compare native use cost, damage/AP, status and ammo-family compatibility; Compare native deployable HP/AP, ally action value, salvage and recurring cost; Compare native healing/repair or status removal per use and AP. |
+| **4** | Foundry Primaris | Energy turret, security robot, body parts and machine gun assembly, deployable cover, firearm and technical repair kits, standard rifle ammunition, expanding small rounds, smoke and thermal grenades. | Compare native use cost, damage/AP, status and ammo-family compatibility; Compare native deployable HP/AP, ally action value, salvage and recurring cost; Compare native healing/repair or status removal per use and AP. |
+| **5** | Broadsword Station | Security drone, standard rockets, gas trade stock, Cold cartridges and explosive shotgun shells. Gas production is a shared material foundation and is omitted from new chip rolls. | Compare native availability and unique unlock yield; verify one-pattern roll; Compare native use cost, damage/AP, status and ammo-family compatibility; Compare native deployable HP/AP, ally action value, salvage and recurring cost. |
+| **6** | Golden Throne | Armor repair, nanoinjector, Plasma rifle rounds, Heavy flak, poisoned sawblades, frost and toxic gas grenades, and nanorobot grenades. | Compare native use cost, damage/AP, status and ammo-family compatibility; Compare native deployable HP/AP, ally action value, salvage and recurring cost; Compare native healing/repair or status removal per use and AP. |
+| **7** | Foundry Primaris | Incendiary rockets and Heavy rounds, Dragon shotgun shells, and Hellfire Grenades. | Compare native use cost, damage/AP, status and ammo-family compatibility; Compare equivalent native TL/item access; damage/AP, protection and durability; Check ownership, full-batch rate, freight, stock scarcity and earliest availability. |
+| **8** | Golden Throne | Deployable energy barrier and armor-piercing rifle rounds. | Compare native use cost, damage/AP, status and ammo-family compatibility; Compare native deployable HP/AP, ally action value, salvage and recurring cost; Compare equivalent native TL/item access; damage/AP, protection and durability. |
+| **9** | Phobos | Frost Grenades, Toxic ammunition and poison rockets. | Compare native use cost, damage/AP, status and ammo-family compatibility; Check ownership, full-batch rate, freight, stock scarcity and earliest availability. |
+| **10** | Titan Fortress-Monastery | Nuclear rocket ammunition and its manufacture pattern. | Compare native availability and unique unlock yield; verify one-pattern roll; Compare native use cost, damage/AP, status and ammo-family compatibility; Check ownership, full-batch rate, freight, stock scarcity and earliest availability. |
+| **11** | Golden Throne | Forward stock of energy turrets, energy barriers, security robots, drones and technical repair kits alongside Golden Paladin requisitions. Earlier support patterns and manufacturing remain available. | Compare native availability and unique unlock yield; verify one-pattern roll; Compare native deployable HP/AP, ally action value, salvage and recurring cost; Compare native healing/repair or status removal per use and AP. |
 
 Havoc builds ballistic turrets and industrial robots at Tech 2. Luna builds fire turrets and recreational robots at Tech 3. Foundry Primaris builds energy turrets and security robots at Tech 4. Broadsword produces drones at Tech 5, and the Golden Throne produces energy barriers at Tech 8. The factories operate under Imperial ownership at the required tech and draw from the component network below.
 
@@ -24,21 +26,21 @@ Havoc builds ballistic turrets and industrial robots at Tech 2. Luna builds fire
 
 CoreWard and SBN share two component lines with the deployable factories. RealWare's Clotho refines Lumina ore and presses inserts. Arcadis Terminal stamps fittings from the refined metal, and Mammoth reclaims polymer from scrap plastic. Sampo Quern turns the inserts, fittings, and polymer into Automata Chassis. On the electronics side, precious metals from Origin can feed Polaris's electrical freight. Cathode Rampart assembles twelve Automata Logic Cores from two circuit boards, two microelectronics parts, one capacitor, and one sealed cell in 84 base hours. AI modules are downstream products of controllers, so manufacturing a controller does not consume an AI module. The finished chassis and controllers ship to the assembly stations below through normal trade.
 
-| Manufacturer and factory | Tech | Deployable | Receiving station |
-|---|---:|---|---|
-| RealWare · Arcadis Terminal | 2 | Ballistic turret | HIS Ares |
-| Grasshopper · Canaan | 3 | Fire turret, with gas ammunition from Jinxing | Escher |
-| SBN · Skylab | 4 | Energy turret | Humankind's Hope |
-| SBN · Skylab | 5 | **Arc Sentry**, short-range shock turret | Humankind's Hope |
-| RealWare · Arcadis Terminal | 6 | **Lance Sentry**, long-range beam turret with a recharge between shots | HIS Ares |
-| CoreWard · Rachmaninoff | 2 | Industrial droid | HIS Woodpecker |
-| CoreWard · Rachmaninoff | 4 | **Borehand Industrial Droid**, reinforced melee follower with a built-in drill | HIS Woodpecker |
-| Grasshopper · Kyoko | 3 | Recreational droid | Shepherd's Arc |
-| Grasshopper · Kyoko | 4 | **Concierge Pleasure Droid**, quick escort with a shock wand | Shepherd's Arc |
-| RealWare · Arcadis Terminal | 4 | Security droid, with reinforced plates from HIS Ares | HIS Ares |
-| PlanetBridge · Alliance Arcology | 3 | **Mule Cargo Drone**, ground follower with a loading fork for melee | Winter Bay |
-| PlanetBridge · Alliance Arcology | 5 | Security drone | Cryptoria |
-| PlanetBridge · Alliance Arcology | 6 | **Survey Drone**, flying scout with extended sight and a light pulse carbine | Cryptoria |
+| Manufacturer and factory | Tech | Deployable | Receiving station | Balance comparison / risk |
+|---|---:|---|---| --- |
+| RealWare · Arcadis Terminal | 2 | Ballistic turret | HIS Ares | Compare native deployable HP/AP, ally action value, salvage and recurring cost; Check ownership, full-batch rate, freight, stock scarcity and earliest availability. |
+| Grasshopper · Canaan | 3 | Fire turret, with gas ammunition from Jinxing | Escher | Compare native use cost, damage/AP, status and ammo-family compatibility; Compare native deployable HP/AP, ally action value, salvage and recurring cost; Check ownership, full-batch rate, freight, stock scarcity and earliest availability. |
+| SBN · Skylab | 4 | Energy turret | Humankind's Hope | Compare native deployable HP/AP, ally action value, salvage and recurring cost; Check ownership, full-batch rate, freight, stock scarcity and earliest availability. |
+| SBN · Skylab | 5 | **Arc Sentry**, short-range shock turret | Humankind's Hope | Compare native deployable HP/AP, ally action value, salvage and recurring cost; Check ownership, full-batch rate, freight, stock scarcity and earliest availability. |
+| RealWare · Arcadis Terminal | 6 | **Lance Sentry**, long-range beam turret with a recharge between shots | HIS Ares | Compare native deployable HP/AP, ally action value, salvage and recurring cost; Check ownership, full-batch rate, freight, stock scarcity and earliest availability. |
+| CoreWard · Rachmaninoff | 2 | Industrial droid | HIS Woodpecker | Compare native deployable HP/AP, ally action value, salvage and recurring cost; Compare native healing/repair or status removal per use and AP; Check ownership, full-batch rate, freight, stock scarcity and earliest availability. |
+| CoreWard · Rachmaninoff | 4 | **Borehand Industrial Droid**, reinforced melee follower with a built-in drill | HIS Woodpecker | Compare native deployable HP/AP, ally action value, salvage and recurring cost; Compare native healing/repair or status removal per use and AP; Check ownership, full-batch rate, freight, stock scarcity and earliest availability. |
+| Grasshopper · Kyoko | 3 | Recreational droid | Shepherd's Arc | Compare native deployable HP/AP, ally action value, salvage and recurring cost; Check ownership, full-batch rate, freight, stock scarcity and earliest availability. |
+| Grasshopper · Kyoko | 4 | **Concierge Pleasure Droid**, quick escort with a shock wand | Shepherd's Arc | Compare native deployable HP/AP, ally action value, salvage and recurring cost; Check ownership, full-batch rate, freight, stock scarcity and earliest availability. |
+| RealWare · Arcadis Terminal | 4 | Security droid, with reinforced plates from HIS Ares | HIS Ares | Compare native deployable HP/AP, ally action value, salvage and recurring cost; Check ownership, full-batch rate, freight, stock scarcity and earliest availability. |
+| PlanetBridge · Alliance Arcology | 3 | **Mule Cargo Drone**, ground follower with a loading fork for melee | Winter Bay | Compare native use cost, damage/AP, status and ammo-family compatibility; Compare native deployable HP/AP, ally action value, salvage and recurring cost; Check ownership, full-batch rate, freight, stock scarcity and earliest availability. |
+| PlanetBridge · Alliance Arcology | 5 | Security drone | Cryptoria | Compare native deployable HP/AP, ally action value, salvage and recurring cost; Check ownership, full-batch rate, freight, stock scarcity and earliest availability. |
+| PlanetBridge · Alliance Arcology | 6 | **Survey Drone**, flying scout with extended sight and a light pulse carbine | Cryptoria | Compare native deployable HP/AP, ally action value, salvage and recurring cost; Check ownership, full-batch rate, freight, stock scarcity and earliest availability. |
 
 Each factory waits for a complete batch and assembles four packages. Native freight retains three units and supplies the listed depots from available stock. Depots issue the units gradually. Each new variant also has a manufacturer-specific Magnum schematic at the listed tech. Sampo Quern and Alliance Arcology make separate robot parts crates and schedule individual deployable orders under their original owners. Old saves can still finish any automatic multi-product robot batch already underway.
 
