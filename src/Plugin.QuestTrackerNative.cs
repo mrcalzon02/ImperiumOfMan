@@ -20,6 +20,9 @@ namespace ImperiumOfMan
             internal float Weight;
             internal string EntryKey => QuestTrackerApi.NativeStrategyKey(Step.Id, Strategy.Id, false);
             internal string ResolveKey => QuestTrackerApi.NativeStrategyKey(Step.Id, Strategy.Id, true);
+            internal string RepresentativeStory;
+            internal string QuestKey => RepresentativeStory == null ? ResolveKey : QuestTrackerApi.NativeKey(RepresentativeStory);
+            internal readonly HashSet<string> CompletionLinks = new(StringComparer.Ordinal);
         }
 
         private static string QuestItemName(string id) => QuestLabel("item." + id + ".name", id);
@@ -27,6 +30,8 @@ namespace ImperiumOfMan
         private static string NativeStrategyName(FactionStrategyRecord r) => QuestLabel("strategy." + r.Tag + ".name", r.Tag);
         private static QuestRequirementTruth NativeTruth(bool? value) => !value.HasValue ? QuestRequirementTruth.Unknown :
             value.Value ? QuestRequirementTruth.Met : QuestRequirementTruth.Unmet;
+
+        private static readonly Dictionary<string, string> NativeQuestDisplayAliases = new(StringComparer.Ordinal);
 
         private static IReadOnlyList<QuestTrackerEntry> BuildNativeQuestStrategies(SpaceGameMode game,
             Dictionary<string, KnownQuest> known, Dictionary<string, Mission> offered)
@@ -68,6 +73,29 @@ namespace ImperiumOfMan
                         routes.Add(new NativeStrategyRoute { Step = step, Strategy = strategy, Index = index, Weight = choice.Item1 });
                     }
                 }
+            // Fold native mission-only phases into their story card where the
+            // association is unique. Shared or compound objectives keep one
+            // actual quest card, never two implementation-marker cards.
+            var storyIds = new HashSet<string>(Data.StoryMissions.Records.Where(r => r != null)
+                .Select(r => r.Id), StringComparer.Ordinal);
+            foreach (var route in routes)
+            {
+                string representative = NativeQuestPresentation.SingleMission(
+                    (route.Strategy.WinConditions ?? new List<PerkParameter>()).Where(x => x != null)
+                        .Select(x => (x.Name, x.StrVal)),
+                    route.Strategy.RunMissionsOnStart ?? new List<string>());
+                if (representative != null && storyIds.Contains(representative) && !known.ContainsKey(representative))
+                    route.RepresentativeStory = representative;
+            }
+            foreach (var group in routes.Where(r => r.RepresentativeStory != null)
+                .GroupBy(r => r.RepresentativeStory, StringComparer.Ordinal).Where(g => g.Count() > 1))
+                foreach (var route in group) route.RepresentativeStory = null;
+            NativeQuestDisplayAliases.Clear();
+            foreach (var route in routes)
+            {
+                NativeQuestDisplayAliases[route.EntryKey] = route.QuestKey;
+                NativeQuestDisplayAliases[route.ResolveKey] = route.QuestKey;
+            }
             var byStep = routes.ToLookup(r => r.Step.Id, StringComparer.Ordinal);
             var producers = Data.StoryMissions.Records.Where(r => r != null && !string.IsNullOrEmpty(r.Id))
                 .SelectMany(r => (r.AddTriggersOnCompletion ?? new List<string>()).Where(t => !string.IsNullOrEmpty(t))
@@ -94,38 +122,24 @@ namespace ImperiumOfMan
                                 string.IsNullOrEmpty(preceding.NextStepOnFail)
                                     ? "Normal progression after " + NativeStrategyName(previous.Strategy) + " (success or unredirected failure)"
                                     : "Normal progression after successful " + NativeStrategyName(previous.Strategy),
-                                QuestRequirementKind.Branch, previous.ResolveKey), QuestRequirementTruth.Unknown, true));
+                                QuestRequirementKind.Branch, previous.QuestKey), QuestRequirementTruth.Unknown, true));
                     }
                     foreach (var failed in routes.Where(r => r.Step.FactionId == route.Step.FactionId &&
                         r.Step.NextStepOnFail == route.Step.Id && r.Step.Id != route.Step.Id))
                         inbound.Add(new NativeQuestCondition(new QuestRequirement("entry_" + inbound.Count,
                             "Failure redirect from " + NativeStrategyName(failed.Strategy), QuestRequirementKind.Branch,
-                            failed.ResolveKey), QuestRequirementTruth.Unknown, true));
-                    NativeQuestConditionGroups.Pack(inbound, entryGroups, entryTruth);
+                            failed.QuestKey), QuestRequirementTruth.Unknown, true));
+                    NativeQuestConditionGroups.Pack(inbound.Where(x => x.Requirement.RelatedQuestKey != route.QuestKey), entryGroups, entryTruth);
                     var entryStatus = active ? QuestDisplayStatus.Active : alternative ? QuestDisplayStatus.AlternateNotSelected :
                         faction == null || !factions.IsEnabledFaction(faction) ? QuestDisplayStatus.Blocked : QuestDisplayStatus.Unknown;
-                    string entryReason = active ? "This is the faction's current questline and selected strategy." :
-                        alternative ? "The faction selected another weighted strategy for this step." :
+                    string entryReason = active ? "This is the faction's current quest." :
+                        alternative ? "The faction selected an alternate quest." :
                         entryStatus == QuestDisplayStatus.Blocked ? "The quest faction is unavailable." :
-                        "The native game does not retain a complete strategy-entry history.";
-                    string campaign = QuestFactionName(route.Step.FactionId) + " · Native questline";
+                        "Quest history is not fully recorded by the game.";
+                    string campaign = QuestFactionName(route.Step.FactionId) + " · Quests";
                     string name = NativeStrategyName(route.Strategy);
-                    result.Add(new QuestTrackerEntry(route.EntryKey, "native",
-                        new QuestDefinition("entry", "Enter: " + name, factionId: route.Step.FactionId, campaign: campaign,
-                            issuer: QuestFactionName(route.Step.FactionId), objective: "Enter this faction strategy.",
-                            details: "Native questline step " + (route.Index + 1) + ". Strategy selection weight: " +
-                                route.Weight.ToString("0.##", CultureInfo.InvariantCulture) +
-                                ". Other routes may be selected; this is not a guaranteed unlock.",
-                            order: route.Index * 4 + 1, requirements: entryGroups),
-                        new QuestState("entry", entryStatus, entryReason, entryTruth)));
-
-                    var resolveGroups = new List<QuestRequirementGroup>
-                    {
-                        new(QuestRequirementMode.All, new QuestRequirement("entered", "Enter this strategy",
-                            QuestRequirementKind.Branch, route.EntryKey))
-                    };
-                    var resolveTruth = new Dictionary<string, QuestRequirementTruth>(StringComparer.Ordinal)
-                    { ["entered"] = active ? QuestRequirementTruth.Met : alternative ? QuestRequirementTruth.Unmet : QuestRequirementTruth.Unknown };
+                    var completionGroups = new List<QuestRequirementGroup>();
+                    var completionTruth = new Dictionary<string, QuestRequirementTruth>(StringComparer.Ordinal);
 
                     List<NativeQuestCondition> Decode(List<PerkParameter> parameters, string prefix)
                     {
@@ -201,17 +215,17 @@ namespace ImperiumOfMan
                                     }
                                     break;
                                 case "IGainPower":
-                                    label = "Gain " + c.IntVal + " faction power during this strategy";
+                                    label = "Gain " + c.IntVal + " faction power during this quest";
                                     if (hasProgress) value = faction.Power - progress.Power >= c.IntVal; break;
                                 case "IGainTechLevels":
-                                    label = "Gain " + c.IntVal + " technology levels during this strategy";
+                                    label = "Gain " + c.IntVal + " technology levels during this quest";
                                     if (hasProgress) value = faction.CurrentTechLevel - progress.TechLevel >= c.IntVal; break;
                                 case "FGainReputation":
-                                    label = "Gain " + c.FloatVal.ToString("0.##", CultureInfo.InvariantCulture) + " reputation during this strategy";
+                                    label = "Gain " + c.FloatVal.ToString("0.##", CultureInfo.InvariantCulture) + " reputation during this quest";
                                     kind = QuestRequirementKind.Reputation;
                                     if (hasProgress) value = faction.PlayerReputation - progress.Reputation >= c.FloatVal; break;
                                 case "ICaptureStations":
-                                    label = "Capture " + c.IntVal + " stations during this strategy";
+                                    label = "Capture " + c.IntVal + " stations during this quest";
                                     if (hasProgress) value = progress.StationsCaptured >= c.IntVal; break;
                                 case "SMissionsCompleted":
                                     var missionCount = Arg("IMissionsCompletedCount");
@@ -234,10 +248,10 @@ namespace ImperiumOfMan
                                             s.SpaceObjectId == progress.StationsCapturedSOFilter) >= captureTotal.IntVal;
                                     break;
                                 case "IStrategyDurationMin":
-                                    label = "Wait for the strategy's assigned duration"; kind = QuestRequirementKind.Time;
+                                    label = "Wait for the quest's assigned duration"; kind = QuestRequirementKind.Time;
                                     if (hasProgress) value = now >= progress.StrategyEndTime; break;
                                 case "IAwaitingDays":
-                                    label = "Wait " + c.IntVal + " days after entering this step"; kind = QuestRequirementKind.Time;
+                                    label = "Wait " + c.IntVal + " days after starting this quest"; kind = QuestRequirementKind.Time;
                                     if (active) value = triggers.HasTimeEventElapsed(route.Step.Id, c.IntVal, now); break;
                                 case "FPowerThreshold":
                                     var powerId = Arg("SFaction")?.StrVal;
@@ -252,11 +266,12 @@ namespace ImperiumOfMan
                                     if (targetFaction != null && other != null) value = targetFaction.Power < other.Power; break;
                                 case "ICorpBadReputationCount":
                                     label = "Bad reputation with " + c.IntVal + " corporations";
-                                    // Defer exact predicate to the next native audit rather than
-                                    // invoke an unreviewed method from the viewer.
+                                    // Reviewed FactionSystem.CorpBadReputationCheck: count all Corp
+                                    // factions whose reputation is below zero, including locked ones.
+                                    value = factions.Values.Count(x => x.FactionType == FactionType.Corp && x.PlayerReputation < 0f) >= c.IntVal;
                                     break;
                                 case "BEndless":
-                                    label = "Endless strategy (no ordinary success condition)"; value = false; break;
+                                    label = "Ongoing quest (no ordinary completion condition)"; value = false; break;
                                 default:
                                     label = "Unrecognized native condition: " + c.Name; break;
                             }
@@ -269,7 +284,11 @@ namespace ImperiumOfMan
                     }
 
                     var win = Decode(route.Strategy.WinConditions, "win_");
-                    NativeQuestConditionGroups.Pack(win, resolveGroups, resolveTruth);
+                    foreach (var condition in win)
+                        if (!string.IsNullOrEmpty(condition.Requirement.RelatedQuestKey))
+                            route.CompletionLinks.Add(condition.Requirement.RelatedQuestKey);
+                    NativeQuestConditionGroups.Pack(win.Where(x => x.Requirement.RelatedQuestKey != route.QuestKey),
+                        completionGroups, completionTruth);
                     string ExplainFailure(List<PerkParameter> conditions, string prefix)
                     {
                         var values = Decode(conditions, prefix);
@@ -278,18 +297,33 @@ namespace ImperiumOfMan
                             .Concat(values.Any(x => x.IsAlternative) ? new[] { "ANY: " + string.Join(" OR ",
                                 values.Where(x => x.IsAlternative).Select(x => x.Requirement.Label)) } : Array.Empty<string>()));
                     }
-                    string details = "Conditions shown below are strategy success requirements, not mission-entry requirements.\n" +
+                    string details = "Quest objectives are distinct from unlock requirements.\n" +
                         "Failure conditions: " + ExplainFailure(route.Strategy.FailConditions, "fail_") + "\n" +
                         "Instant failure: " + ExplainFailure(route.Strategy.InstantFailConditions, "instant_") + "\n" +
-                        "Failure redirect: " + (string.IsNullOrEmpty(route.Step.NextStepOnFail) ? "Native next step" : route.Step.NextStepOnFail);
+                        "On failure: " + (string.IsNullOrEmpty(route.Step.NextStepOnFail) ? "Continue along the normal questline" : "Follow the alternate quest route");
                     if (details.Length > 8192) details = details.Substring(0, 8191) + "…";
-                    // Do not infer completion from a higher step number: native failure
-                    // can also advance, and the game can jump to another step.
-                    result.Add(new QuestTrackerEntry(route.ResolveKey, "native",
-                        new QuestDefinition("resolve", "Resolve: " + name, factionId: route.Step.FactionId, campaign: campaign,
-                            issuer: QuestFactionName(route.Step.FactionId), objective: "Meet the strategy's success conditions.",
-                            details: details, order: route.Index * 4 + 3, requirements: resolveGroups),
-                        new QuestState("resolve", entryStatus, active ? "Current strategy; success conditions are live." : entryReason, resolveTruth)));
+                    // Do not infer completion from later quest position: failure and
+                    // native jumps may also advance. Story completion is authoritative.
+                    foreach (var pair in completionTruth) entryTruth[pair.Key] = pair.Value;
+                    if (route.RepresentativeStory != null)
+                    {
+                        var info = new KnownQuest { Campaign = campaign, Order = route.Index * 4 + 2,
+                            Issuer = QuestFactionName(route.Step.FactionId), Details = details,
+                            Status = entryStatus, Reason = entryReason };
+                        info.Groups.AddRange(entryGroups);
+                        info.CompletionGroups.AddRange(completionGroups);
+                        foreach (var pair in entryTruth) info.Truth[pair.Key] = pair.Value;
+                        known[route.RepresentativeStory] = info;
+                    }
+                    else
+                    {
+                        string objective = QuestLabel("strategy." + route.Strategy.Tag + ".desc", "Complete the listed quest objectives.");
+                        result.Add(new QuestTrackerEntry(route.QuestKey, "native",
+                            new QuestDefinition("quest", name, factionId: route.Step.FactionId, campaign: campaign,
+                                issuer: QuestFactionName(route.Step.FactionId), objective: objective,
+                                details: details, order: route.Index * 4 + 3, requirements: entryGroups),
+                            new QuestState("quest", entryStatus, entryReason, entryTruth), completionGroups));
+                    }
                     AddLaunches(route.Strategy.RunMissionsOnStart, false);
                     AddLaunches(route.Strategy.RunMissionsOnSuccess, true);
                     // Win-condition mission references are already linked TO resolution.
@@ -298,7 +332,7 @@ namespace ImperiumOfMan
                     {
                         foreach (var id in ids ?? new List<string>())
                         {
-                            if (string.IsNullOrEmpty(id) || known.ContainsKey(id)) continue;
+                            if (string.IsNullOrEmpty(id) || id == route.RepresentativeStory || known.ContainsKey(id)) continue;
                             if (!launches.TryGetValue(id, out var list))
                                 launches[id] = list = new List<(NativeStrategyRoute, bool)>();
                             list.Add((route, success));
@@ -307,7 +341,7 @@ namespace ImperiumOfMan
                 }
                 catch (Exception error)
                 {
-                    UnityEngine.Debug.LogWarning("[Cvar_ImperiumOfMan] Native quest strategy skipped: " + route.Step.Id + " | " + error.Message);
+                    UnityEngine.Debug.LogWarning("[Cvar_ImperiumOfMan] Native quest skipped: " + route.Step.Id + " | " + error.Message);
                 }
             }
 
@@ -316,18 +350,19 @@ namespace ImperiumOfMan
                 if (known.ContainsKey(pair.Key)) continue;
                 var info = new KnownQuest
                 {
-                    Campaign = QuestFactionName(pair.Value[0].Route.Step.FactionId) + " · Native questline",
+                    Campaign = QuestFactionName(pair.Value[0].Route.Step.FactionId) + " · Quests",
                     Order = pair.Value.Min(x => x.Route.Index * 4 + (x.Success ? 4 : 2)),
                     Status = QuestDisplayStatus.Unknown,
-                    Reason = "Awaiting native mission offer; strategy or scenario may control activation.",
-                    Details = "The routes below are registered launch paths, not proof that all other paths are impossible."
+                    Reason = "Awaiting a quest offer from the game.",
+                    Details = "Registered quest unlock paths; additional scripted routes may exist."
                 };
-                var links = pair.Value.GroupBy(x => x.Success ? x.Route.ResolveKey : x.Route.EntryKey, StringComparer.Ordinal)
+                var links = pair.Value.GroupBy(x => (x.Route.QuestKey, x.Success))
                     .Select(g => g.First()).Select((link, index) => new NativeQuestCondition(
                         new QuestRequirement("launch_" + index, link.Success
-                            ? "Offered on success of " + NativeStrategyName(link.Route.Strategy)
-                            : "Offered on start of " + NativeStrategyName(link.Route.Strategy),
-                            QuestRequirementKind.Branch, link.Success ? link.Route.ResolveKey : link.Route.EntryKey),
+                            ? "Offered after completing " + NativeStrategyName(link.Route.Strategy)
+                            : "Offered when " + NativeStrategyName(link.Route.Strategy) + " begins",
+                            QuestRequirementKind.Branch, NativeQuestPresentation.LaunchEdge(link.Route.QuestKey,
+                                QuestTrackerApi.NativeKey(pair.Key), link.Success, link.Route.CompletionLinks)),
                         QuestRequirementTruth.Unknown, true));
                 NativeQuestConditionGroups.Pack(links, info.Groups, info.Truth);
                 known[pair.Key] = info;

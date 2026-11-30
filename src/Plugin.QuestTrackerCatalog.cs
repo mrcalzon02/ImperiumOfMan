@@ -28,6 +28,7 @@ namespace ImperiumOfMan
             internal string Campaign, Issuer, Details;
             internal int Order;
             internal readonly List<QuestRequirementGroup> Groups = new();
+            internal readonly List<QuestRequirementGroup> CompletionGroups = new();
             internal readonly Dictionary<string, QuestRequirementTruth> Truth = new(StringComparer.Ordinal);
             internal QuestDisplayStatus Status = QuestDisplayStatus.Unknown;
             internal string Reason = "Not offered by the game.";
@@ -174,7 +175,8 @@ namespace ImperiumOfMan
                         stations.Get(station, logMissing: false) == null && status == QuestDisplayStatus.Eligible)
                     { status = QuestDisplayStatus.Blocked; reason = "Target station is not currently available."; }
                     result.Add(new QuestTrackerEntry(QuestTrackerApi.NativeKey(id), supplement?.ProviderId ?? "native",
-                        definition, new QuestState(local, status, reason, truth)));
+                        definition, new QuestState(local, status, reason, truth),
+                        supplement == null ? info.CompletionGroups : null));
                     if (supplement != null) used.Add(supplement.Key);
                 }
                 catch (ArgumentException error)

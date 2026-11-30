@@ -249,6 +249,7 @@ namespace ImperiumOfMan
                     if (!force && revision == _lastRevision && signature == _signature) return;
                     _lastRevision = revision; _signature = signature; _catalog = catalog;
                     _canonicalKeys.Clear();
+                    foreach (var alias in NativeQuestDisplayAliases) _canonicalKeys[alias.Key] = alias.Value;
                     foreach (var q in catalog)
                     {
                         _canonicalKeys[q.Key] = q.Key;
@@ -328,7 +329,7 @@ namespace ImperiumOfMan
                 var optional = new HashSet<string>(StringComparer.Ordinal);
                 var dedup = new HashSet<string>(StringComparer.Ordinal);
                 foreach (var q in page)
-                    foreach (var group in q.Definition.RequirementGroups)
+                    foreach (var group in q.Definition.RequirementGroups.Concat(q.CompletionGroups))
                         foreach (var condition in group.Requirements)
                         {
                             string from = ResolveKey(condition.RelatedQuestKey);
@@ -417,7 +418,10 @@ namespace ImperiumOfMan
                 var hover = rect.gameObject.AddComponent<QuestTrackerHover>();
                 hover.Enter = () =>
                 {
-                    var conditions = entry.Definition.RequirementGroups.SelectMany(g => g.Requirements)
+                    var relevant = entry.State.Status == QuestDisplayStatus.Active
+                        ? entry.CompletionGroups.Concat(entry.Definition.RequirementGroups)
+                        : entry.Definition.RequirementGroups;
+                    var conditions = relevant.SelectMany(g => g.Requirements)
                         .Where(c => entry.State.Truth(c.Id) != QuestRequirementTruth.Met)
                         .Take(2).Select(c => (entry.State.Truth(c.Id) == QuestRequirementTruth.Unmet ? "Unmet: " : "Unknown: ") + c.Label);
                     _hover.text = string.Join(" · ", new[] { entry.Definition.Title, entry.State.Reason }.Concat(conditions));
@@ -449,17 +453,26 @@ namespace ImperiumOfMan
                     "Location: " + QuestStationName(q.StationId), "",
                     "OBJECTIVE", q.Objective.Length == 0 ? "Not exposed" : q.Objective,
                     q.Details, "", "REWARDS", q.Rewards.Length == 0 ? "Not exposed" : q.Rewards, "",
-                    "PREREQUISITES"
+                    "UNLOCK REQUIREMENTS"
                 };
-                if (q.RequirementGroups.Count == 0) text.Add("Activation conditions not exposed by the game or provider.");
-                foreach (var group in q.RequirementGroups)
+                if (q.RequirementGroups.Count == 0) text.Add("Unlock requirements not exposed by the game or provider.");
+                AppendGroups(q.RequirementGroups);
+                if (entry.CompletionGroups.Count > 0)
                 {
-                    text.Add(group.Mode == QuestRequirementMode.Any ? "ANY of:" : "ALL of:");
-                    foreach (var condition in group.Requirements)
+                    text.Add(""); text.Add("QUEST OBJECTIVES");
+                    AppendGroups(entry.CompletionGroups);
+                }
+                void AppendGroups(IEnumerable<QuestRequirementGroup> groups)
+                {
+                    foreach (var group in groups)
                     {
-                        string mark = entry.State.Truth(condition.Id) switch
-                        { QuestRequirementTruth.Met => "Met", QuestRequirementTruth.Unmet => "Unmet", _ => "Unknown" };
-                        text.Add("  " + mark + " — " + condition.Label);
+                        text.Add(group.Mode == QuestRequirementMode.Any ? "ANY of:" : "ALL of:");
+                        foreach (var condition in group.Requirements)
+                        {
+                            string mark = entry.State.Truth(condition.Id) switch
+                            { QuestRequirementTruth.Met => "Met", QuestRequirementTruth.Unmet => "Unmet", _ => "Unknown" };
+                            text.Add("  " + mark + " — " + condition.Label);
+                        }
                     }
                 }
                 text.Add(""); text.Add("Source: " + entry.ProviderId);

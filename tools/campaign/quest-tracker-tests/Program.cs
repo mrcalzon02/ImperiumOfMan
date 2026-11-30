@@ -56,4 +56,17 @@ Require(QuestTrackerApi.NativeStrategyKey("step", "strategy", false) != QuestTra
 Require(QuestTrackerApi.NativeStrategyKey("ab", "c", false) != QuestTrackerApi.NativeStrategyKey("a", "bc", false),
     "Strategy identity is unambiguous");
 Reject(() => QuestTrackerApi.PublishDefinitions("native-strategy", new[] { a }), "Reserved native strategy namespace");
+Require(NativeQuestPresentation.SingleMission(new[] { ("SFinishMission", "intro") }, new[] { "intro" }) == "intro",
+    "Mission-only quest merges into story card");
+Require(NativeQuestPresentation.SingleMission(new[] { ("SFinishMission", "intro"), ("IReputation", "") }, new[] { "intro" }) == null,
+    "Compound quest retains its own card");
+Require(NativeQuestPresentation.SingleMission(new[] { ("SFinishMissionAny", "a"), ("SFinishMissionAny", "b") }, Array.Empty<string>()) == null,
+    "Alternative missions retain one compound quest");
+Require(NativeQuestPresentation.SingleMission(new[] { ("SFinishMission", "a") }, new[] { "b" }) == null,
+    "Distinct entry mission prevents merging");
+Require(NativeQuestPresentation.LaunchEdge("q", "q", true, Array.Empty<string>()) == null, "No self-edge");
+Require(NativeQuestPresentation.LaunchEdge("q", "m", false, new[] { "m" }) == null, "No false reciprocal entry/completion edge");
+Require(NativeQuestPresentation.LaunchEdge("q", "m", true, Array.Empty<string>()) == "q", "Success launch edge retained");
+Require(QuestTrackerApi.NativeQuestKey("step", "phase") == QuestTrackerApi.NativeStrategyKey("step", "phase", true),
+    "Stable native quest key");
 Console.WriteLine("Quest tracker API checks passed.");

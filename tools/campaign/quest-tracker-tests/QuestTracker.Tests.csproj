@@ -1,4 +1,4 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup><OutputType>Exe</OutputType><TargetFramework>net8.0</TargetFramework><LangVersion>latest</LangVersion></PropertyGroup>
-  <ItemGroup><Compile Include="../../../src/QuestTrackerApi.cs" Link="QuestTrackerApi.cs" /><Compile Include="../../../src/NativeQuestConditionGroups.cs" Link="NativeQuestConditionGroups.cs" /></ItemGroup>
+  <ItemGroup><Compile Include="../../../src/QuestTrackerApi.cs" Link="QuestTrackerApi.cs" /><Compile Include="../../../src/NativeQuestConditionGroups.cs" Link="NativeQuestConditionGroups.cs" /><Compile Include="../../../src/NativeQuestPresentation.cs" Link="NativeQuestPresentation.cs" /></ItemGroup>
 </Project>

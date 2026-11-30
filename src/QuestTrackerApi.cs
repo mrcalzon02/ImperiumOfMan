@@ -124,8 +124,13 @@ namespace ImperiumOfMan.QuestTracking
         public string ProviderId { get; }
         public QuestDefinition Definition { get; }
         public QuestState State { get; }
-        internal QuestTrackerEntry(string key, string providerId, QuestDefinition definition, QuestState state)
-        { Key = key; ProviderId = providerId; Definition = definition; State = state; }
+        internal IReadOnlyList<QuestRequirementGroup> CompletionGroups { get; }
+        internal QuestTrackerEntry(string key, string providerId, QuestDefinition definition, QuestState state,
+            IEnumerable<QuestRequirementGroup> completionGroups = null)
+        {
+            Key = key; ProviderId = providerId; Definition = definition; State = state;
+            CompletionGroups = Array.AsReadOnly((completionGroups ?? Enumerable.Empty<QuestRequirementGroup>()).ToArray());
+        }
     }
 
     // Public versioned integration contract. The game remains authoritative:
@@ -158,6 +163,11 @@ namespace ImperiumOfMan.QuestTracking
             string key = BitConverter.ToString(sha.ComputeHash(System.Text.Encoding.UTF8.GetBytes(identity))).Replace("-", "").ToLowerInvariant();
             return "native-strategy:" + key + (resolution ? ":resolve" : ":enter");
         }
+
+        // Canonical native quest identifier. Older entry/resolve identifiers remain
+        // recognized aliases in the viewer; they do not create additional cards.
+        public static string NativeQuestKey(string questlineId, string strategyId) =>
+            NativeStrategyKey(questlineId, strategyId, true);
 
         // Replaces a provider's entire catalog atomically. Call after config registration
         // or whenever its authored definitions change; do not publish hidden endings.
