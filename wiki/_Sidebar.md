@@ -1,5 +1,6 @@
 **[Home](https://github.com/mrcalzon02/ImperiumOfMan/wiki/Home)**
 
+- [Overall Balance Evaluation](https://github.com/mrcalzon02/ImperiumOfMan/wiki/Balance-Evaluation)
 - [Imperial Weapons](https://github.com/mrcalzon02/ImperiumOfMan/wiki/Imperial-Weapons)
 - [Imperial Armor](https://github.com/mrcalzon02/ImperiumOfMan/wiki/Imperial-Armor)
 - [Chaos Equipment](https://github.com/mrcalzon02/ImperiumOfMan/wiki/Chaos-Equipment)

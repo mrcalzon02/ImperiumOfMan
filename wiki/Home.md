@@ -5,6 +5,7 @@ Warhammer 40,000 fan overhaul for Quasimorph. This is the development-source ref
 27 Imperial weapons · 53 Imperial armor pieces · 10 Chaos weapons · 40 Chaos armor pieces · 40 faction quests · 10 preview Heresy quests.
 
 ## Contents
+- [Overall Balance Evaluation](https://github.com/mrcalzon02/ImperiumOfMan/wiki/Balance-Evaluation)
 - [Imperial Weapons](https://github.com/mrcalzon02/ImperiumOfMan/wiki/Imperial-Weapons)
 - [Imperial Armor](https://github.com/mrcalzon02/ImperiumOfMan/wiki/Imperial-Armor)
 - [Chaos Equipment](https://github.com/mrcalzon02/ImperiumOfMan/wiki/Chaos-Equipment)
