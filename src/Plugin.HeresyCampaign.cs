@@ -392,7 +392,7 @@ namespace ImperiumOfMan
                     !plan.GetParameter(CampaignDeckKey, out string deck) || deck != definition.Id)
                     return false;
                 var lifts = plan.GetRule(PresetRuleType.Lifts);
-                if (lifts == null || !lifts.PresetBinaryIds.Any(id => !string.IsNullOrEmpty(id))) return false;
+                if (lifts == null || lifts.PresetBinaryIds.Count == 0) return false;
             }
 
             // Validate the generated objective payload, not merely the authored story record.
@@ -410,7 +410,7 @@ namespace ImperiumOfMan
             }
 
             return final.Rules.Any(rule => rule.RuleType == PresetRuleType.ObjectiveRooms &&
-                rule.Count > 0 && rule.PresetBinaryIds.Any(id => !string.IsNullOrEmpty(id)));
+                rule.Count > 0 && rule.PresetBinaryIds.Count > 0);
         }
 
         private static Mission BuildHeresyRaid(State state, Station station, HeresyMission m)
