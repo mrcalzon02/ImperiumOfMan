@@ -70,6 +70,7 @@ namespace ImperiumOfMan
                 RegisterGuardProduction();
                 RegisterIndustry();
                 RegisterMercenaryClasses();
+                ConfigureStationArtPreview(context.ModContentPath);
                 RegisterStations();
                 RegisterFactionCampaigns();
                 RegisterTechnologyTier();

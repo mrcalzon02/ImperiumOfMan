@@ -1,11 +1,12 @@
 {
   "schemaVersion": 1,
-  "status": "source_archive_required",
+  "status": "original_archive_verified_offline_assets_prepared_pending_binary_import_and_native_validation",
   "source": {
     "archive": "imperium_orbital_and_asteroid_kit.zip",
     "conversation": "Imperial and Chaos orbital construction kit",
     "date": "2026-11-29",
-    "verification": "Prior conversation describes nine textured models; archive bytes not yet recovered. Model labels below are recovered display names, not verified archive paths."
+    "verification": "User-supplied archive inspected; nine GLBs loaded with embedded 256x128 textures; all nine original OBJ models converted to valid ICM1 layout offline. Binary resources are in the staged overlay, not yet in Git.",
+    "sha256": "6636e08fae614a69f0ed2bb97a3d64fbee2185d654f5783c243b8a4741ff67de"
   },
   "policy": {
     "reuseExistingGeometry": true,
@@ -31,129 +32,148 @@
     {
       "stationId": "iomBroadsword",
       "model": "Imperial Phalanx-pattern fortress",
-      "use": "orbital station model and exterior portrait"
+      "use": "orbital station model and exterior portrait",
+      "resourceId": "iom_station_phalanx_pattern"
     },
     {
       "stationId": "iomBlackMeridian",
       "model": "Chaos Black Meridian",
-      "use": "orbital station model and exterior portrait"
+      "use": "orbital station model and exterior portrait",
+      "resourceId": "iom_station_black_meridian_pattern"
     },
     {
       "stationId": "iomFoundryPrimaris",
       "model": "Primaris industrial station",
-      "use": "station-specific exterior illustration reference only; surface setting must be preserved"
+      "use": "station-specific exterior illustration reference only; surface setting must be preserved",
+      "resourceId": "iom_station_primaris_foundry_pattern"
     },
     {
       "stationId": "iomFringeAshmouth",
       "spaceObjectId": "iomFringeAshmouthRock",
       "model": "Bonded Tank Farm",
       "use": "asteroid model and body portrait",
-      "variantPolicy": "Reuse approved geometry; inspect and adapt site-specific material markings if necessary without changing faction ownership."
+      "variantPolicy": "Reuse approved geometry; inspect and adapt site-specific material markings if necessary without changing faction ownership.",
+      "resourceId": "iom_station_asteroid_imperial_tankfarm"
     },
     {
       "stationId": "iomFringeWakescar",
       "spaceObjectId": "iomFringeWakescarRock",
       "model": "Picket & Relay",
       "use": "asteroid model and body portrait",
-      "variantPolicy": "Reuse approved geometry; inspect and adapt site-specific material markings if necessary without changing faction ownership."
+      "variantPolicy": "Reuse approved geometry; inspect and adapt site-specific material markings if necessary without changing faction ownership.",
+      "resourceId": "iom_station_asteroid_imperial_relay"
     },
     {
       "stationId": "iomFringeBlackglass",
       "spaceObjectId": "iomFringeBlackglassRock",
       "model": "Picket & Relay",
       "use": "asteroid model and body portrait",
-      "variantPolicy": "Reuse approved geometry; inspect and adapt site-specific material markings if necessary without changing faction ownership."
+      "variantPolicy": "Reuse approved geometry; inspect and adapt site-specific material markings if necessary without changing faction ownership.",
+      "resourceId": "iom_station_asteroid_imperial_relay"
     },
     {
       "stationId": "iomFringeCopperJaw",
       "spaceObjectId": "iomFringeCopperJawRock",
       "model": "Imperial Extraction",
       "use": "asteroid model and body portrait",
-      "variantPolicy": "Reuse approved geometry; inspect and adapt site-specific material markings if necessary without changing faction ownership."
+      "variantPolicy": "Reuse approved geometry; inspect and adapt site-specific material markings if necessary without changing faction ownership.",
+      "resourceId": "iom_station_asteroid_imperial_mine"
     },
     {
       "stationId": "iomFringeSlagVigil",
       "spaceObjectId": "iomFringeSlagVigilRock",
       "model": "Chaos Soulforge",
       "use": "asteroid model and body portrait",
-      "variantPolicy": "Reuse approved geometry; inspect and adapt site-specific material markings if necessary without changing faction ownership."
+      "variantPolicy": "Reuse approved geometry; inspect and adapt site-specific material markings if necessary without changing faction ownership.",
+      "resourceId": "iom_station_asteroid_chaos_forge"
     },
     {
       "stationId": "iomFringeSaltCairn",
       "spaceObjectId": "iomFringeSaltCairnRock",
       "model": "Habitation Enclave",
       "use": "asteroid model and body portrait",
-      "variantPolicy": "Reuse approved geometry; inspect and adapt site-specific material markings if necessary without changing faction ownership."
+      "variantPolicy": "Reuse approved geometry; inspect and adapt site-specific material markings if necessary without changing faction ownership.",
+      "resourceId": "iom_station_asteroid_imperial_habitat"
     },
     {
       "stationId": "iomFringeSumpChoir",
       "spaceObjectId": "iomFringeSumpChoirRock",
       "model": "Fractured Shrine",
       "use": "asteroid model and body portrait",
-      "variantPolicy": "Reuse approved geometry; inspect and adapt site-specific material markings if necessary without changing faction ownership."
+      "variantPolicy": "Reuse approved geometry; inspect and adapt site-specific material markings if necessary without changing faction ownership.",
+      "resourceId": "iom_station_asteroid_chaos_shrine"
     },
     {
       "stationId": "iomFringeStoneDebt",
       "spaceObjectId": "iomFringeStoneDebtRock",
       "model": "Bonded Tank Farm",
       "use": "asteroid model and body portrait",
-      "variantPolicy": "Reuse approved geometry; inspect and adapt site-specific material markings if necessary without changing faction ownership."
+      "variantPolicy": "Reuse approved geometry; inspect and adapt site-specific material markings if necessary without changing faction ownership.",
+      "resourceId": "iom_station_asteroid_imperial_tankfarm"
     },
     {
       "stationId": "iomFringeBleachedMast",
       "spaceObjectId": "iomFringeBleachedMastRock",
       "model": "Picket & Relay",
       "use": "asteroid model and body portrait",
-      "variantPolicy": "Reuse approved geometry; inspect and adapt site-specific material markings if necessary without changing faction ownership."
+      "variantPolicy": "Reuse approved geometry; inspect and adapt site-specific material markings if necessary without changing faction ownership.",
+      "resourceId": "iom_station_asteroid_imperial_relay"
     },
     {
       "stationId": "iomFringeBloodToll",
       "spaceObjectId": "iomFringeBloodTollRock",
       "model": "Picket & Relay",
       "use": "asteroid model and body portrait",
-      "variantPolicy": "Reuse approved geometry; inspect and adapt site-specific material markings if necessary without changing faction ownership."
+      "variantPolicy": "Reuse approved geometry; inspect and adapt site-specific material markings if necessary without changing faction ownership.",
+      "resourceId": "iom_station_asteroid_imperial_relay"
     },
     {
       "stationId": "iomFringeKedge",
       "spaceObjectId": "iomFringeKedgeRock",
       "model": "Bonded Tank Farm",
       "use": "asteroid model and body portrait",
-      "variantPolicy": "Reuse approved geometry; inspect and adapt site-specific material markings if necessary without changing faction ownership."
+      "variantPolicy": "Reuse approved geometry; inspect and adapt site-specific material markings if necessary without changing faction ownership.",
+      "resourceId": "iom_station_asteroid_imperial_tankfarm"
     },
     {
       "stationId": "iomFringeCinderLock",
       "spaceObjectId": "iomFringeCinderLockRock",
       "model": "Chaos Soulforge",
       "use": "asteroid model and body portrait",
-      "variantPolicy": "Reuse approved geometry; inspect and adapt site-specific material markings if necessary without changing faction ownership."
+      "variantPolicy": "Reuse approved geometry; inspect and adapt site-specific material markings if necessary without changing faction ownership.",
+      "resourceId": "iom_station_asteroid_chaos_forge"
     },
     {
       "stationId": "iomFringeBlueRuin",
       "spaceObjectId": "iomFringeBlueRuinRock",
       "model": "Habitation Enclave",
       "use": "asteroid model and body portrait",
-      "variantPolicy": "Reuse approved geometry; inspect and adapt site-specific material markings if necessary without changing faction ownership."
+      "variantPolicy": "Reuse approved geometry; inspect and adapt site-specific material markings if necessary without changing faction ownership.",
+      "resourceId": "iom_station_asteroid_imperial_habitat"
     },
     {
       "stationId": "iomFringeSableMile",
       "spaceObjectId": "iomFringeSableMileRock",
       "model": "Picket & Relay",
       "use": "asteroid model and body portrait",
-      "variantPolicy": "Reuse approved geometry; inspect and adapt site-specific material markings if necessary without changing faction ownership."
+      "variantPolicy": "Reuse approved geometry; inspect and adapt site-specific material markings if necessary without changing faction ownership.",
+      "resourceId": "iom_station_asteroid_imperial_relay"
     },
     {
       "stationId": "iomFringeHoundsRest",
       "spaceObjectId": "iomFringeHoundsRestRock",
       "model": "Habitation Enclave",
       "use": "asteroid model and body portrait",
-      "variantPolicy": "Reuse approved geometry; inspect and adapt site-specific material markings if necessary without changing faction ownership."
+      "variantPolicy": "Reuse approved geometry; inspect and adapt site-specific material markings if necessary without changing faction ownership.",
+      "resourceId": "iom_station_asteroid_imperial_habitat"
     },
     {
       "stationId": "iomFringeEbonCrown",
       "spaceObjectId": "iomFringeEbonCrownRock",
       "model": "Picket & Relay",
       "use": "asteroid model and body portrait",
-      "variantPolicy": "Reuse approved geometry; inspect and adapt site-specific material markings if necessary without changing faction ownership."
+      "variantPolicy": "Reuse approved geometry; inspect and adapt site-specific material markings if necessary without changing faction ownership.",
+      "resourceId": "iom_station_asteroid_imperial_relay"
     }
   ],
   "acceptance": [
@@ -163,5 +183,11 @@
     "Render original meshes in consistent native-style framing for individual location portraits.",
     "Apply only to the explicit registered station/body IDs; use per-instance descriptors and preserve native donors, navigation, mission layouts, and saves.",
     "Verify visual proof and native game launch, travel, station selection and reload before publishing."
-  ]
+  ],
+  "preview": {
+    "marker": "enable-station-art-preview.txt",
+    "scope": "Only cloned custom fringe bodies and their per-body portraits; no shared body descriptor mutation. Orbital and surface station-specific visual consumers must be verified separately.",
+    "binaryDirectory": "src/Art/StationModels",
+    "fallback": "Native donor if marker or resources absent, renderer ambiguous, or import fails."
+  }
 }

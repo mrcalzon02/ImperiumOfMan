@@ -1,0 +1,9 @@
+# Original orbital and asteroid kit integration
+
+The original user-supplied archive SHA-256 is `6636e08fae614a69f0ed2bb97a3d64fbee2185d654f5783c243b8a4741ff67de`. It contains nine GLBs, nine editable OBJ/MTL sets, original textures and rendered previews. All nine loaded offline. The staged overlay contains the original ZIP and 27 converted/runtime candidate files under `src/Art/StationModels` (meshbytes, model texture, original three-quarter portrait per model).
+
+The source adapter is opt-in only. With the binary overlay in the repository, build against installed Quasimorph, and place an empty `enable-station-art-preview.txt` in the mod content directory on a disposable test install. Absent the marker or resources, the existing native visuals remain. Remove the marker to disable. It uses only explicitly mapped cloned fringe objects, refuses ambiguous renderers, retains all existing orbital, interaction and collision data, and clones materials rather than changing native shared assets. The first preview uses uniform maximum-span fitting; native orientation, shader/UV fit and portrait framing are not yet verified.
+
+The three larger station resources are prepared, but their actual station-specific consumer is not yet established. Do not replace Titan or Mars planet/moon meshes. The Foundry Primaris station is a surface site; the orbital forge model is a reference for its exterior design only. Broadsword and Black Meridian require a station-specific visual binding distinct from their shared celestial-body visuals.
+
+Acceptance: native compile; exact asset and resource readback; inspect donor hierarchy and shader; capture every asteroid variant at map scale and close range; verify marker interaction and travel, save/reload, no shared donor changes, and performance. Then verify orbital station attachment separately. No game validation or publication claimed.
