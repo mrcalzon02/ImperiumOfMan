@@ -1,6 +1,6 @@
 # The Writ of Heresy — native integration contract
 
-**Stage:** Native preview adapter implemented in source. Requires an explicit `enable-heresy-preview.txt` marker in the mod directory; no normal release activation. Native compilation and headed acceptance remain required.
+**Stage:** Normal campaign integration candidate in development source. The obsolete marker is no longer required. Genuine Inner Writ completion remains mandatory; the process-scoped disposable fixture cannot substitute for it in normal play. Native compilation and headed acceptance of this increment remain required.
 
 After completing The Inner Writ (mission 20), the Magnum is officially declared heretical. Missions 21–30 must present **Magnum vs Imperium**. Magnum is a player identity, not another NPC corporation: no economy, fleet, station claims, technology simulation, diplomacy or autonomous questlines. Use the new Magnum emblem for the player side; the actual Imperial faction retains its existing emblem and world identity.
 
@@ -72,3 +72,8 @@ The player has already completed the first twenty Imperial quests. All ten Heres
 | 30 | 3500 | 44 | 76 | 1200 |
 
 These are provisional normal-preset generation targets, not measured physical spawn counts. Hostile and item budgets respect native preset multipliers. The scoped regular-enemy roll adds bounded whole-squad reserves only when below target; it never clones guaranteed specialist formations, the Chaplain, VIP or event groups. Already-native squads are retained even if their count exceeds the supplemental ceiling; no additional squads are added in that case. Existing non-Heresy campaign doubling remains intact. The opening Hesperia profile grows to 84×78 to support more infantry. Existing offered plans migrate when a previously ungenerated floor is populated; no direct save edits or rewriting already-generated floors. Actual placement, FPS and encounter balance still require headed evidence. No additional reinforcement-wave mechanic is implemented in this increment.
+
+
+## Normal integration and authored combat deck counts
+
+The default registration path now stages the ten story records without a disk marker. Declaration is recorded only once the first quest exists or is successfully generated; the real prerequisite is unchanged. Normal play ignores the fixture prerequisite even if it survives in a disposable save. The separate process environment and slot-2 guard remain for the headed runner. The native generator's initial combat stage-count calculation is scoped to recognized Heresy quests and leaves other missions untouched. The anchored transpiler fails closed (no campaign registration) if the installed native method no longer has exactly one matching stage-count calculation. Counts 21–30 are 3,3,4,4,5,5,6,6,7,7, not counting any native arrival shuttle. New offers verify all expected stage IDs before they can enter the mission list. Existing generated floors are preserved; no direct save changes. The normal quest tracker shows authored count and does not expose the fixture prerequisite. The original 20 Imperial quests and independent Chaos campaign retain their native generation paths. Previous historical preview instructions above are superseded. Source changes only; native compile, headed boot and all ten extraction/retry cases must be confirmed before Steam publication.

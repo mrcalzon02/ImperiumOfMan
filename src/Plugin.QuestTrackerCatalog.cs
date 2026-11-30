@@ -106,16 +106,22 @@ namespace ImperiumOfMan
             {
                 var info = new KnownQuest { Campaign = "The Writ of Heresy", Order = m.Number, Issuer = m.IssuerLabel,
                     Details = "Endgame encounter\nOpposing forces: " + m.Encounter.ForceName +
+                        "\nCombat decks: " + m.CombatDeckCount +
                         "\nEnemy equipment tier: " + (m.MinimumTier == m.MaximumTier ? m.MaximumTier.ToString() :
                             m.MinimumTier + "–" + m.MaximumTier) + "\nEquipment tier describes the garrison, not player progression." };
                 if (prior == null)
                 {
-                    info.Groups.Add(new QuestRequirementGroup(QuestRequirementMode.Any,
-                        new QuestRequirement("inner_writ", "Complete the Inner Writ", QuestRequirementKind.QuestCompletion,
-                            QuestTrackerApi.NativeKey(ItemCategory + "_quest_one_standard")),
-                        new QuestRequirement("fixture", "Authorized disposable test fixture", QuestRequirementKind.Custom)));
-                    info.Truth["inner_writ"] = triggers.IsPassed(HeresyCampaign.Prerequisite) ? QuestRequirementTruth.Met : QuestRequirementTruth.Unmet;
-                    info.Truth["fixture"] = triggers.IsPassed(HeresyCampaign.FixturePrerequisite) ? QuestRequirementTruth.Met : QuestRequirementTruth.Unmet;
+                    if (_heresyFixtureOnly)
+                    {
+                        info.Groups.Add(new QuestRequirementGroup(QuestRequirementMode.Any,
+                            new QuestRequirement("inner_writ", "Complete the Inner Writ", QuestRequirementKind.QuestCompletion,
+                                QuestTrackerApi.NativeKey(ItemCategory + "_quest_one_standard")),
+                            new QuestRequirement("fixture", "Authorized disposable test fixture", QuestRequirementKind.Custom)));
+                        info.Truth["inner_writ"] = triggers.IsPassed(HeresyCampaign.Prerequisite) ? QuestRequirementTruth.Met : QuestRequirementTruth.Unmet;
+                        info.Truth["fixture"] = HeresyPassed(triggers)(HeresyCampaign.FixturePrerequisite) ? QuestRequirementTruth.Met : QuestRequirementTruth.Unmet;
+                    }
+                    else info.Requirement("inner_writ", "Complete the Inner Writ", QuestRequirementKind.QuestCompletion,
+                        triggers.IsPassed(HeresyCampaign.Prerequisite), QuestTrackerApi.NativeKey(ItemCategory + "_quest_one_standard"));
                 }
                 else info.Requirement("evidence", "Previous mission evidence verified", QuestRequirementKind.QuestCompletion,
                     triggers.IsPassed(prior.EvidenceTrigger), QuestTrackerApi.NativeKey(prior.Id));
@@ -123,7 +129,7 @@ namespace ImperiumOfMan
                     triggers.IsPassed(HeresyCampaign.Declaration));
                 if (triggers.IsPassed(m.EvidenceTrigger))
                 { info.Status = QuestDisplayStatus.Completed; info.Reason = "Evidence verified."; }
-                else if (HeresyCampaign.CanLaunch(m.Id, triggers.IsPassed))
+                else if (HeresyCampaign.CanLaunch(m.Id, HeresyPassed(triggers)))
                 { info.Status = QuestDisplayStatus.Eligible; info.Reason = "Current investigation step; waiting for its offer."; }
                 else { info.Status = QuestDisplayStatus.Locked; info.Reason = "Previous evidence or declaration required."; }
                 known[m.Id] = info;

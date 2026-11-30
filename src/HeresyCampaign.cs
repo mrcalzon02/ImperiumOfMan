@@ -3,7 +3,7 @@ using System.Collections.Generic;
 
 namespace ImperiumOfMan
 {
-    // Data and progression rules only. Native mission adapter must explicitly opt in.
+    // Data and progression rules for the normal campaign and the isolated test fixture.
     internal enum HeresyObjective { Recover, Sabotage, Escort, Hunt }
     internal enum HeresyStatus { Unavailable, DeclaredHeretical, Countermanded }
 
@@ -31,6 +31,7 @@ namespace ImperiumOfMan
         internal string IssuerLabel => Issuer + " — " + Office;
         internal string Matchup => "Magnum vs Imperium";
         internal HeresyEncounter Encounter => HeresyCampaign.EncounterFor(Number);
+        internal int CombatDeckCount => HeresyCampaign.CombatDecksFor(Number);
 
         // Mission 21 deliberately opens with PDF troops before Cadian reinforcements.
         internal int EnemyTier(string stage) => MinimumTier < MaximumTier && stage == "stage1"
@@ -96,6 +97,21 @@ namespace ImperiumOfMan
             new(3300, 1100, 48, 80, "Grey Knights and supporting guards"),
             new(3500, 1200, 44, 76, "Golden Paladins and the Chaplain")
         };
+
+        // Authored combat decks, independent of native random difficulty stage counts.
+        // A native arrival shuttle, where present, is not a combat deck.
+        private static readonly int[] CombatDeckCounts = { 3, 3, 4, 4, 5, 5, 6, 6, 7, 7 };
+
+        internal static int CombatDecksFor(int missionNumber)
+        {
+            int index = missionNumber - 21;
+            if (index < 0 || index >= CombatDeckCounts.Length) throw new ArgumentOutOfRangeException(nameof(missionNumber));
+            return CombatDeckCounts[index];
+        }
+
+        // A disposable fixture flag must never substitute for genuine completion in a normal game.
+        internal static Func<string, bool> EligibleTriggers(Func<string, bool> passed, bool fixtureMode) =>
+            id => (id != FixturePrerequisite || fixtureMode) && passed(id);
 
         internal static HeresyEncounter EncounterFor(int missionNumber)
         {

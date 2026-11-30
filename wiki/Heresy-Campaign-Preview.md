@@ -1,19 +1,19 @@
-# The Writ of Heresy — development preview
+# The Writ of Heresy — Imperial quests 21–30
 
-**Preview only:** requires enable-heresy-preview.txt and a compatible build. Ten quests after the initial twenty Imperial quests pit the Magnum against the Imperium. Enemy equipment tier is not a downgrade to the player's tech or mission difficulty.
+**Development integration:** normal source registration no longer requires a preview marker. The arc begins only after actual Inner Writ completion and successful generation of quest 21. This source change is not a claim of a tested or published Steam build. Ten quests pit the Magnum against the Imperium; enemy equipment tier does not downgrade the player's tech or mission difficulty.
 
-| Mission | Station | Force tier | Issuer | Objective |
-|---|---|---|---|---|
-| 21 — The Condemnation | iomHesperiaFabrication | 1–2 | Imperial Prefect | Recover |
-| 22 — An Appeal in Blood | iomTerra | 3 | Magistrate | Recover |
-| 23 — The Witness of Arms | iomPhobos | 4 | Imperial Provost | Recover |
-| 24 — The Machinery of Judgment | iomHavoc | 5 | Senior Legate | Sabotage |
-| 25 — A Witness Condemned | iomMoom | 6 | Quartermaster-General | Escort |
-| 26 — The Machine Does Not Lie | iomFoundryPrimaris | 7 | Magos Logis | Recover |
-| 27 — The Measure of Faith | EStation | 8 | Canoness | Recover |
-| 28 — The Unquestionable Seal | CalorisPlanitia | 9 | Inquisitorial Interrogator | Recover |
-| 29 — The Silence of the Righteous | iomBroadsword | 10 | Imperial Naval Auditor | Recover |
-| 30 — The Last Loyal Man | iomTitan | 11 | Lord Justiciar | Hunt |
+| Mission | Station | Force tier | Combat decks | Issuer | Objective |
+|---|---|---|---:|---|---|
+| 21 — The Condemnation | iomHesperiaFabrication | 1–2 | 3 | Imperial Prefect | Recover |
+| 22 — An Appeal in Blood | iomTerra | 3 | 3 | Magistrate | Recover |
+| 23 — The Witness of Arms | iomPhobos | 4 | 4 | Imperial Provost | Recover |
+| 24 — The Machinery of Judgment | iomHavoc | 5 | 4 | Senior Legate | Sabotage |
+| 25 — A Witness Condemned | iomMoom | 6 | 5 | Quartermaster-General | Escort |
+| 26 — The Machine Does Not Lie | iomFoundryPrimaris | 7 | 5 | Magos Logis | Recover |
+| 27 — The Measure of Faith | EStation | 8 | 6 | Canoness | Recover |
+| 28 — The Unquestionable Seal | CalorisPlanitia | 9 | 6 | Inquisitorial Interrogator | Recover |
+| 29 — The Silence of the Righteous | iomBroadsword | 10 | 7 | Imperial Naval Auditor | Recover |
+| 30 — The Last Loyal Man | iomTitan | 11 | 7 | Lord Justiciar | Hunt |
 
 ## Endgame profiles
 
@@ -33,6 +33,8 @@ The player has already completed the first twenty Imperial quests. All ten Heres
 | 30 | 3500 | 44 | 76 | 1200 |
 
 These are provisional normal-preset generation targets, not measured physical spawn counts. Hostile and item budgets respect native preset multipliers. The scoped regular-enemy roll adds bounded whole-squad reserves only when below target; it never clones guaranteed specialist formations, the Chaplain, VIP or event groups. Already-native squads are retained even if their count exceeds the supplemental ceiling; no additional squads are added in that case. Existing non-Heresy campaign doubling remains intact. The opening Hesperia profile grows to 84×78 to support more infantry. Existing offered plans migrate when a previously ungenerated floor is populated; no direct save edits or rewriting already-generated floors. Actual placement, FPS and encounter balance still require headed evidence. No additional reinforcement-wave mechanic is implemented in this increment.
+
+Authored deck counts are fixed at 3, 3, 4, 4, 5, 5, 6, 6, 7, 7. Native arrivals are additional noncombat locations where applicable; native lifts, sabotage rooms, escort bunkers and objective placement remain in use. The optional quest tracker displays the combat-deck count. Imperial field facilities use existing native-compatible placements on eligible intermediate decks. Previously generated preview raids are not rewritten. Exact headed generation and successful extraction of all ten quests are still outstanding.
 
 
 ---

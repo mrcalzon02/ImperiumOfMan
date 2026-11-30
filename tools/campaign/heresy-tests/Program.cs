@@ -7,6 +7,9 @@ var flags = new HashSet<string>();
 bool Passed(string id) => flags.Contains(id);
 void Require(bool result, string description) { if (!result) throw new Exception(description); }
 Require(HeresyCampaign.Missions.Count == 10, "Ten missions");
+Require(HeresyCampaign.Missions.Select(m => m.CombatDeckCount).SequenceEqual(new[] { 3, 3, 4, 4, 5, 5, 6, 6, 7, 7 }),
+    "Authored combat deck escalation independent of equipment and native difficulty");
+Require(HeresyCampaign.Missions.All(m => m.CombatDeckCount >= 3 && m.CombatDeckCount <= 7), "Three through seven combat decks");
 Require(HeresyCampaign.Missions.Select(m => m.Station).Distinct().Count() == 10, "Distinct stations");
 Require(HeresyCampaign.Missions.Select(m => m.IssuerLabel).Distinct().Count() == 10, "Distinct issuers");
 Require(HeresyCampaign.Missions.Select(m => m.MaximumTier).SequenceEqual(Enumerable.Range(2, 10)), "Explicit escalating tiers");
@@ -26,7 +29,13 @@ foreach (var m in HeresyCampaign.Missions)
     Require(e.CanAddReserve(e.MinimumRoster - 1, 1, e.MinimumRoster), "Whole squad top-up");
 }
 var fixtureFlags = new HashSet<string> { HeresyCampaign.FixturePrerequisite };
-Require(HeresyCampaign.CanDeclare(fixtureFlags.Contains) && !fixtureFlags.Contains(HeresyCampaign.Prerequisite), "Fixture prerequisite does not impersonate Inner Writ completion");
+Require(HeresyCampaign.CanDeclare(HeresyCampaign.EligibleTriggers(fixtureFlags.Contains, true)) &&
+    !fixtureFlags.Contains(HeresyCampaign.Prerequisite), "Fixture prerequisite does not impersonate Inner Writ completion");
+Require(!HeresyCampaign.CanDeclare(HeresyCampaign.EligibleTriggers(fixtureFlags.Contains, false)), "Normal campaign ignores fixture prerequisite");
+fixtureFlags.Add(HeresyCampaign.Declaration);
+Require(HeresyCampaign.Next(HeresyCampaign.EligibleTriggers(fixtureFlags.Contains, false)) == null &&
+    !HeresyCampaign.BlocksOrdinaryImperialContracts(HeresyCampaign.EligibleTriggers(fixtureFlags.Contains, false)),
+    "Stale fixture cannot offer quests or suspend Imperial access in a normal game");
 Require(HeresyCampaign.Next(Passed) == null && !HeresyCampaign.CanDeclare(Passed), "No early activation");
 flags.Add(HeresyCampaign.Prerequisite);
 Require(HeresyCampaign.CanDeclare(Passed), "Existing campaign completion unlocks declaration");
