@@ -125,7 +125,7 @@ namespace ImperiumOfMan
                 StageRecord(Data.Portraits, portraitId, new ConfigTableRecord
                 {
                     Id = portraitId,
-                    ContentDescriptor = TryCreateFringePortrait(post.Id) ?? Data.Portraits.GetRecord("spaceobject_" + donor).ContentDescriptor
+                    ContentDescriptor = Data.Portraits.GetRecord("spaceobject_" + donor).ContentDescriptor
                 });
                 string type = post.Template switch
                 {
@@ -222,7 +222,6 @@ namespace ImperiumOfMan
                         var body = Object.Instantiate(asteroids[FringeBodyDonors[slot]], saturn.transform.parent);
                         body.name = post.Rock;
                         body._id = post.Body;
-                        TryApplyFringeModelPreview(post.Id, body);
                         body._orbit = ring;
                         body._origXYScale = ellipse.XYScale;
                         body._origZScale = ellipse.ZScale;

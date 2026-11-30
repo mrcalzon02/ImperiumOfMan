@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using HarmonyLib;
 using MGSC;
 using UnityEngine;
 using Object = UnityEngine.Object;
@@ -10,145 +11,291 @@ namespace ImperiumOfMan
 {
     public static partial class Plugin
     {
-        // Prototype only. The existing station/planet data is authoritative.
-        private static bool _stationArtPreview;
-        private static readonly Dictionary<string, string> FringeArtModels = new()
+        // Actual textured space-map models, enabled by default. Never mutate donor
+        // descriptors, celestial-body IDs, orbit data, colliders or station ownership.
+        private static bool _stationWorldArt = true;
+        private static readonly Dictionary<string, string> FringeWorldModels = new()
         {
-            ["iomFringeAshmouth"] = "iom_station_asteroid_imperial_tankfarm",
-            ["iomFringeWakescar"] = "iom_station_asteroid_imperial_relay",
-            ["iomFringeBlackglass"] = "iom_station_asteroid_imperial_relay",
-            ["iomFringeCopperJaw"] = "iom_station_asteroid_imperial_mine",
-            ["iomFringeSlagVigil"] = "iom_station_asteroid_chaos_forge",
-            ["iomFringeSaltCairn"] = "iom_station_asteroid_imperial_habitat",
-            ["iomFringeSumpChoir"] = "iom_station_asteroid_chaos_shrine",
-            ["iomFringeStoneDebt"] = "iom_station_asteroid_imperial_tankfarm",
-            ["iomFringeBleachedMast"] = "iom_station_asteroid_imperial_relay",
-            ["iomFringeBloodToll"] = "iom_station_asteroid_imperial_relay",
-            ["iomFringeKedge"] = "iom_station_asteroid_imperial_tankfarm",
-            ["iomFringeCinderLock"] = "iom_station_asteroid_chaos_forge",
-            ["iomFringeBlueRuin"] = "iom_station_asteroid_imperial_habitat",
-            ["iomFringeSableMile"] = "iom_station_asteroid_imperial_relay",
-            ["iomFringeHoundsRest"] = "iom_station_asteroid_imperial_habitat",
-            ["iomFringeEbonCrown"] = "iom_station_asteroid_imperial_relay",
+            ["iomFringeAshmouthRock"] = "iom_station_asteroid_imperial_tankfarm",
+            ["iomFringeWakescarRock"] = "iom_station_asteroid_imperial_relay",
+            ["iomFringeBlackglassRock"] = "iom_station_asteroid_imperial_relay",
+            ["iomFringeCopperJawRock"] = "iom_station_asteroid_imperial_mine",
+            ["iomFringeSlagVigilRock"] = "iom_station_asteroid_chaos_forge",
+            ["iomFringeSaltCairnRock"] = "iom_station_asteroid_imperial_habitat",
+            ["iomFringeSumpChoirRock"] = "iom_station_asteroid_chaos_shrine",
+            ["iomFringeStoneDebtRock"] = "iom_station_asteroid_imperial_tankfarm",
+            ["iomFringeBleachedMastRock"] = "iom_station_asteroid_imperial_relay",
+            ["iomFringeBloodTollRock"] = "iom_station_asteroid_imperial_relay",
+            ["iomFringeKedgeRock"] = "iom_station_asteroid_imperial_tankfarm",
+            ["iomFringeCinderLockRock"] = "iom_station_asteroid_chaos_forge",
+            ["iomFringeBlueRuinRock"] = "iom_station_asteroid_imperial_habitat",
+            ["iomFringeSableMileRock"] = "iom_station_asteroid_imperial_relay",
+            ["iomFringeHoundsRestRock"] = "iom_station_asteroid_imperial_habitat",
+            ["iomFringeEbonCrownRock"] = "iom_station_asteroid_imperial_relay",
         };
 
-        private static void ConfigureStationArtPreview(string contentPath)
+        private sealed class StationWorldAsset
         {
-            _stationArtPreview = false;
+            internal Vector3[] Points;
+            internal Vector2[] UV;
+            internal int[] Triangles;
+            internal Bounds Bounds;
+            internal Texture2D Texture;
+        }
+
+        private static readonly Dictionary<string, StationWorldAsset> StationWorldAssets = new();
+
+        private static void ConfigureStationWorldArt(string contentPath)
+        {
+            _stationWorldArt = true;
             try
             {
-                string marker = Path.Combine(contentPath, "enable-station-art-preview.txt");
-                _stationArtPreview = File.Exists(marker) && File.ReadAllText(marker).Trim().Length == 0;
+                // Emergency rollback without uninstalling the mod or altering campaign saves.
+                _stationWorldArt = !File.Exists(Path.Combine(contentPath, "disable-station-world-art.txt"));
             }
             catch (Exception e)
             {
-                Debug.LogWarning("[IOM station art] Preview disabled: " + e.Message);
+                Debug.LogWarning("[IOM station art] Could not read rollback marker: " + e.Message);
             }
         }
 
-        private static PortraitDescriptor TryCreateFringePortrait(string stationId)
+        private static StationWorldAsset LoadStationWorldAsset(string id)
         {
-            if (!_stationArtPreview || !FringeArtModels.TryGetValue(stationId, out string resource))
-                return null;
+            if (StationWorldAssets.TryGetValue(id, out var existing) && existing.Texture != null)
+                return existing;
+
+            var (points, uv, triangles) = ReadEmbeddedMesh(id);
+            var bounds = new Bounds(points[0], Vector3.zero);
+            foreach (var point in points) bounds.Encapsulate(point);
+            if (MaxSpan(bounds) <= 0.0001f)
+                throw new InvalidDataException("Empty station model " + id);
+            var resource = "ImperiumOfMan.Art." + id + "_model.png";
+            using var stream = ModAssembly.GetManifestResourceStream(resource)
+                ?? throw new InvalidDataException("Missing " + resource);
+            using var memory = new MemoryStream();
+            stream.CopyTo(memory);
+            var texture = new Texture2D(2, 2, TextureFormat.RGBA32, true) { name = id + "_atlas" };
             try
             {
-                string id = resource + "_portrait";
-                if (!SpriteResources.ContainsKey("ImperiumOfMan.Art." + id + ".png"))
-                    return null;
-                Sprite sprite = ReadItemSprite(id, null);
-                if (sprite == null) return null;
-                var portrait = ScriptableObject.CreateInstance<PortraitDescriptor>();
-                portrait.name = stationId + " exterior";
-                portrait._normalSprite = sprite;
-                return portrait;
+                if (!ImageConversion.LoadImage(texture, memory.ToArray(), false) ||
+                    texture.width != 512 || texture.height != 256)
+                    throw new InvalidDataException("Invalid station atlas " + id);
+                texture.wrapMode = TextureWrapMode.Clamp;
+                texture.filterMode = FilterMode.Trilinear;
+                texture.anisoLevel = 2;
+                texture.Apply(true, true);
+                var asset = new StationWorldAsset
+                {
+                    Points = points, UV = uv, Triangles = triangles, Bounds = bounds, Texture = texture
+                };
+                StationWorldAssets[id] = asset;
+                return asset;
             }
-            catch (Exception e)
+            catch
             {
-                Debug.LogWarning("[IOM station art] Keeping native portrait for " + stationId + ": " + e.Message);
-                return null;
+                Object.Destroy(texture);
+                throw;
             }
         }
 
-        private static void TryApplyFringeModelPreview(string stationId, SpaceObject body)
+        private static float MaxSpan(Bounds bounds) =>
+            Mathf.Max(bounds.size.x, Mathf.Max(bounds.size.y, bounds.size.z));
+
+        private static MeshFilter FindStationWorldRenderer(SpaceObject body)
         {
-            if (!_stationArtPreview || !FringeArtModels.TryGetValue(stationId, out string resource))
-                return;
+            // Use the principal native body mesh rather than its labels, orbit lines or
+            // selection effects. Decorations added by this adapter are not candidates.
+            return body.GetComponentsInChildren<MeshFilter>(true)
+                .Where(f => f.sharedMesh != null && f.GetComponent<MeshRenderer>() != null &&
+                    f.GetComponent<MeshRenderer>().sharedMaterial != null &&
+                    f.GetComponentInParent<StationWorldArtPart>() == null &&
+                    MaxSpan(f.sharedMesh.bounds) > 0.0001f)
+                .OrderByDescending(f => MaxSpan(f.sharedMesh.bounds) *
+                    Mathf.Max(Mathf.Abs(f.transform.lossyScale.x),
+                        Mathf.Max(Mathf.Abs(f.transform.lossyScale.y), Mathf.Abs(f.transform.lossyScale.z))))
+                .FirstOrDefault();
+        }
+
+        private static Material MakeStationWorldMaterial(Material donor, StationWorldAsset asset, string id)
+        {
+            // Keep the game's native rendering pipeline, lighting and layer settings.
+            // Bind the new atlas to recognized base-color slots, reset texture tiling,
+            // and leave every unrelated donor asset unmodified.
+            var result = new Material(donor) { name = id + "_world_material" };
+            try
+            {
+                result.mainTexture = asset.Texture;
+                bool bound = result.mainTexture == asset.Texture;
+                foreach (string property in new[] { "_MainTex", "_BaseMap", "_BaseColorMap", "_AlbedoTex", "_Albedo" })
+                {
+                    // _Albedo is a color on some native shaders; do not set a texture on a color property.
+                    if (property == "_Albedo") continue;
+                    if (!result.HasProperty(property)) continue;
+                    result.SetTexture(property, asset.Texture);
+                    result.SetTextureScale(property, Vector2.one);
+                    result.SetTextureOffset(property, Vector2.zero);
+                    bound = true;
+                }
+                if (!bound)
+                {
+                    var shader = Shader.Find("Universal Render Pipeline/Lit");
+                    if (shader == null || !shader.isSupported)
+                        throw new InvalidOperationException("No supported textured map shader: " + donor.shader.name);
+                    result.shader = shader;
+                    result.SetTexture("_BaseMap", asset.Texture);
+                    result.SetTextureScale("_BaseMap", Vector2.one);
+                    result.SetTextureOffset("_BaseMap", Vector2.zero);
+                }
+                if (result.HasProperty("_BaseColor")) result.SetColor("_BaseColor", Color.white);
+                if (result.HasProperty("_Color")) result.SetColor("_Color", Color.white);
+                if (result.HasProperty("_Albedo")) result.SetColor("_Albedo", Color.white);
+                if (result.HasProperty("_Metallic")) result.SetFloat("_Metallic", 0.12f);
+                if (result.HasProperty("_Smoothness")) result.SetFloat("_Smoothness", 0.18f);
+                return result;
+            }
+            catch
+            {
+                Object.Destroy(result);
+                throw;
+            }
+        }
+
+        private static Mesh CreateStationWorldMesh(StationWorldAsset asset, float size, Vector3 center, string id)
+        {
+            float scale = size / MaxSpan(asset.Bounds);
+            var points = asset.Points.Select(p => center + (p - asset.Bounds.center) * scale).ToArray();
+            var mesh = new Mesh { name = id + "_world", vertices = points, uv = asset.UV, triangles = asset.Triangles };
+            mesh.RecalculateNormals();
+            mesh.RecalculateBounds();
+            return mesh;
+        }
+
+        private static void ReplaceFringeWorldMesh(SpaceObject body, string id)
+        {
+            if (body.GetComponent<StationWorldArtPart>() != null) return;
             Mesh mesh = null;
             Material material = null;
-            MeshFilter target = null;
+            MeshFilter filter = null;
             MeshRenderer renderer = null;
-            Mesh originalMesh = null;
-            Material originalMaterial = null;
+            Mesh original = null;
+            Material[] originalMaterials = null;
             try
             {
-                // Fail closed if the native donor has an ambiguous render hierarchy.
-                // Never alter colliders, orbit roots, shared meshes, or donor materials.
-                var filters = body.GetComponentsInChildren<MeshFilter>(true)
-                    .Where(f => f.sharedMesh != null && f.GetComponent<MeshRenderer>() != null)
-                    .ToArray();
-                if (filters.Length != 1)
-                {
-                    Debug.LogWarning("[IOM station art] Ambiguous native renderer for " + stationId + ": " + filters.Length);
-                    return;
-                }
-                target = filters[0];
-                renderer = target.GetComponent<MeshRenderer>();
-                originalMesh = target.sharedMesh;
-                originalMaterial = renderer.sharedMaterial;
-                if (originalMaterial == null || renderer.sharedMaterials.Length != 1 ||
-                    originalMaterial.mainTexture == null ||
-                    !SpriteResources.ContainsKey("ImperiumOfMan.Art." + resource + "_model.png") ||
-                    !ModAssembly.GetManifestResourceNames().Contains("ImperiumOfMan.Art." + resource + ".meshbytes"))
-                    return;
-
-                var (points, uv, triangles) = ReadEmbeddedMesh(resource);
-                var bounds = new Bounds(points[0], Vector3.zero);
-                foreach (Vector3 p in points) bounds.Encapsulate(p);
-                Bounds donor = originalMesh.bounds;
-                float sourceSpan = Mathf.Max(bounds.size.x, Mathf.Max(bounds.size.y, bounds.size.z));
-                float donorSpan = Mathf.Max(donor.size.x, Mathf.Max(donor.size.y, donor.size.z));
-                if (sourceSpan <= 0f || donorSpan <= 0f) return;
-                float scale = donorSpan / sourceSpan;
-                var fitted = points.Select(p => donor.center + (p - bounds.center) * scale).ToArray();
-
-                Sprite skin = ReadItemSprite(resource + "_model", null, keepReadable: true);
-                if (skin == null || skin.texture == null) return;
-                mesh = new Mesh { name = resource, vertices = fitted, uv = uv, triangles = triangles };
-                mesh.RecalculateNormals();
-                mesh.RecalculateBounds();
-                material = new Material(originalMaterial) { name = resource + "_preview_material" };
-                material.mainTexture = skin.texture;
-
-                // Only the isolated cloned body's render references change.
-                target.sharedMesh = mesh;
+                filter = FindStationWorldRenderer(body);
+                if (filter == null) throw new InvalidOperationException("No native body mesh");
+                renderer = filter.GetComponent<MeshRenderer>();
+                original = filter.sharedMesh;
+                originalMaterials = renderer.sharedMaterials;
+                if (originalMaterials.Length != 1) throw new InvalidOperationException("Ambiguous multi-material body");
+                var asset = LoadStationWorldAsset(id);
+                mesh = CreateStationWorldMesh(asset, MaxSpan(original.bounds), original.bounds.center, id);
+                material = MakeStationWorldMaterial(originalMaterials[0], asset, id);
+                filter.sharedMesh = mesh;
                 renderer.sharedMaterial = material;
-                var lifetime = body.gameObject.AddComponent<StationArtPreviewLifetime>();
-                lifetime.Own(mesh, material);
-                Debug.Log("[IOM station art] Preview mesh assigned: " + stationId + " / " + resource +
-                    " / donor " + originalMesh.name + " / shader " + originalMaterial.shader.name);
+                body.gameObject.AddComponent<StationWorldArtPart>().Own(mesh, material);
+                Debug.Log("[IOM station art] Replaced body mesh: " + body.ID + " / " + id +
+                    " / " + mesh.vertexCount + " vertices / " + material.shader.name);
             }
             catch (Exception e)
             {
-                if (target != null && originalMesh != null) target.sharedMesh = originalMesh;
-                if (renderer != null && originalMaterial != null) renderer.sharedMaterial = originalMaterial;
+                if (filter != null && original != null) filter.sharedMesh = original;
+                if (renderer != null && originalMaterials != null) renderer.sharedMaterials = originalMaterials;
                 if (mesh != null) Object.Destroy(mesh);
                 if (material != null) Object.Destroy(material);
-                Debug.LogWarning("[IOM station art] Keeping native mesh for " + stationId + ": " + e.Message);
+                Debug.LogWarning("[IOM station art] Retained native body " + body.ID + ": " + e.Message);
+            }
+        }
+
+        private static void AttachOrbitalWorldMesh(SpaceObject body, string stationId, string id, Vector3 direction,
+            float relativeSize)
+        {
+            // Several stations share a single native travel body (e.g. Titan). Each
+            // gets a separate visible mesh, but the native travel selection, celestial
+            // mesh, station list, and orbit remain authoritative. No new collider.
+            string name = "IOM Station " + stationId;
+            if (body.GetComponentsInChildren<StationWorldArtPart>(true).Any(p => p.gameObject.name == name))
+                return;
+            GameObject part = null;
+            Mesh mesh = null;
+            Material material = null;
+            try
+            {
+                var filter = FindStationWorldRenderer(body);
+                if (filter == null) throw new InvalidOperationException("No native body mesh");
+                var donor = filter.GetComponent<MeshRenderer>();
+                var bounds = filter.sharedMesh.bounds;
+                var asset = LoadStationWorldAsset(id);
+                float size = MaxSpan(bounds);
+                mesh = CreateStationWorldMesh(asset, size * relativeSize, Vector3.zero, id);
+                material = MakeStationWorldMaterial(donor.sharedMaterial, asset, id);
+                part = new GameObject(name, typeof(MeshFilter), typeof(MeshRenderer), typeof(StationWorldArtPart))
+                {
+                    layer = donor.gameObject.layer
+                };
+                part.transform.SetParent(filter.transform, false);
+                part.transform.localPosition = bounds.center + direction.normalized * size * (0.64f + relativeSize * 0.5f);
+                part.GetComponent<MeshFilter>().sharedMesh = mesh;
+                var renderer = part.GetComponent<MeshRenderer>();
+                renderer.sharedMaterial = material;
+                renderer.sortingLayerID = donor.sortingLayerID;
+                renderer.sortingOrder = donor.sortingOrder;
+                renderer.receiveShadows = donor.receiveShadows;
+                renderer.shadowCastingMode = donor.shadowCastingMode;
+                part.GetComponent<StationWorldArtPart>().Own(mesh, material);
+                Debug.Log("[IOM station art] Orbital mesh: " + stationId + " at " + body.ID + " / " + id);
+            }
+            catch (Exception e)
+            {
+                if (part != null) Object.Destroy(part);
+                if (mesh != null) Object.Destroy(mesh);
+                if (material != null) Object.Destroy(material);
+                Debug.LogWarning("[IOM station art] Native orbital presentation retained for " + stationId + ": " + e.Message);
+            }
+        }
+
+        [HarmonyPatch(typeof(SpaceObjects), nameof(SpaceObjects.FillWithContent))]
+        private static class InstallStationWorldArt
+        {
+            // Run after the native fill and the existing custom orbit/body prefixes.
+            private static void Postfix(SpaceObject[] spaceObjects)
+            {
+                if (!_stationWorldArt || spaceObjects == null) return;
+                foreach (var body in spaceObjects)
+                {
+                    if (body == null) continue;
+                    if (FringeWorldModels.TryGetValue(body.ID, out string art))
+                    {
+                        ReplaceFringeWorldMesh(body, art);
+                        continue;
+                    }
+                    switch (body.ID)
+                    {
+                        case "titan":
+                            if (Data.Stations.GetRecord(BroadswordStation) != null)
+                                AttachOrbitalWorldMesh(body, BroadswordStation, "iom_station_phalanx_pattern",
+                                    new Vector3(1f, 0.25f, 0.35f), 0.40f);
+                            if (Data.Stations.GetRecord(BlackMeridian) != null)
+                                AttachOrbitalWorldMesh(body, BlackMeridian, "iom_station_black_meridian_pattern",
+                                    new Vector3(-1f, 0.25f, -0.35f), 0.40f);
+                            break;
+                        case "havoc":
+                            // Reuse the industrial orbital pattern at the existing orbital
+                            // factory. Foundry Primaris remains a Mars surface station.
+                            if (Data.Stations.GetRecord(HavocStation) != null)
+                                AttachOrbitalWorldMesh(body, HavocStation, "iom_station_primaris_foundry_pattern",
+                                    new Vector3(1f, 0.25f, 0.35f), 0.48f);
+                            break;
+                    }
+                }
             }
         }
     }
 
-    public sealed class StationArtPreviewLifetime : MonoBehaviour
+    public sealed class StationWorldArtPart : MonoBehaviour
     {
         private Mesh _mesh;
         private Material _material;
-
-        internal void Own(Mesh mesh, Material material)
-        {
-            _mesh = mesh;
-            _material = material;
-        }
-
+        internal void Own(Mesh mesh, Material material) { _mesh = mesh; _material = material; }
         private void OnDestroy()
         {
             if (_mesh != null) Destroy(_mesh);
