@@ -108,25 +108,6 @@ namespace ImperiumOfMan
             descriptor._texture = GetEquipmentTexture(descriptor.Texture, finish);
         }
 
-        private static void ApplyEquipmentSprites(ItemContentDescriptor descriptor, EquipmentFinish finish)
-        {
-            descriptor._icon = RecolorEquipmentSprite(descriptor.Icon, finish);
-            descriptor._smallIcon = RecolorEquipmentSprite(descriptor.SmallIcon, finish);
-        }
-
-        private static Sprite RecolorEquipmentSprite(Sprite source, EquipmentFinish finish)
-        {
-            if (source == null || source.packed)
-            {
-                return source;
-            }
-            var pivot = new Vector2(source.pivot.x / source.rect.width, source.pivot.y / source.rect.height);
-            var sprite = Sprite.Create((Texture2D)GetEquipmentTexture(source.texture, finish), source.rect,
-                pivot, source.pixelsPerUnit);
-            sprite.name = FormationFinishName(finish) + " " + source.name;
-            return sprite;
-        }
-
         private static List<ArmorPartInfo> RecolorArmorParts(List<ArmorPartInfo> parts, EquipmentFinish finish)
         {
             var recolored = new List<ArmorPartInfo>(parts.Count);
