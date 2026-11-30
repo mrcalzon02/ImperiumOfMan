@@ -65,6 +65,9 @@ namespace ImperiumOfMan
                 "Quest tracker", QuestTracking.QuestTrackerApi.EnabledByDefault ? 1 : 0, 0, 1,
                 "Show the optional quest-chain drawer in Research and the Comms Node. Does not change quests or progression. Restart required.",
                 ["Off", "On"]);
+            AddImperialOption("Interface", "Campaign tools", OverdriveSettingKey, "Overdrive", 1, 0, 1,
+                "Choose a travel speed in the system map. Faster flight builds engine heat that must cool before the next departure. Restart required.",
+                ["Off", "On"]);
             AddImperialOption(drops, "Loot chances", "drops.rack_chance", "Data Rack chance (%)", 12, 0, 100,
                 "Chance of one Data Rack placement attempt on a new eligible procedural first floor.");
             AddImperialOption(drops, "Loot chances", "drops.chaos_cache_chance", "Chaos supply cache chance (%)", 100, 0, 100,

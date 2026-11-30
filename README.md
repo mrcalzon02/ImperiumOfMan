@@ -68,6 +68,12 @@ Fit the **Supply Pod** for ammunition and dressings or upgrade to the **Mercenar
 
 The raid HUD shows the available calls and their remaining uses. Choose a call, then confirm a marked strike or clear landing zone. [Full Imperial call-in roster](IMPERIAL_FORMATIONS_DESIGN.md#magnum-mercenary-call-ins)
 
+## Overdrive
+
+Use the controls on the right side of the system map to set travel speed from ×1.0 to ×2.0 in 0.1 steps. Faster trips build engine heat. After arrival, return to the space view and advance campaign time until the heat bar empties and you can depart again.
+
+Overdrive is enabled by default and automatically yields to supported ship-speed and travel overhaul mods. You can turn it off under **Imperium settings → Interface → Campaign tools**. Restart Quasimorph to apply the setting.
+
 ## Locations
 
 - **Golden Throne (Earth)** is the permanent Imperial capital in the Himalayas. Palace workshops make armor inserts and liners, and the Adeptus Arbites defend the outer precincts.
