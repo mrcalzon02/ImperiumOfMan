@@ -13,7 +13,7 @@
 - [Cybernetics](https://github.com/mrcalzon02/ImperiumOfMan/wiki/Cybernetics)
 - [Deployables](https://github.com/mrcalzon02/ImperiumOfMan/wiki/Deployables)
 - [Quest Campaigns](https://github.com/mrcalzon02/ImperiumOfMan/wiki/Quest-Campaigns)
-- [Heresy Campaign Preview](https://github.com/mrcalzon02/ImperiumOfMan/wiki/Heresy-Campaign-Preview)
+- [The Writ of Heresy (Quests 21–30)](https://github.com/mrcalzon02/ImperiumOfMan/wiki/Heresy-Campaign-Preview)
 - [Rooms and Configuration](https://github.com/mrcalzon02/ImperiumOfMan/wiki/Rooms-and-Configuration)
 - [Occult Research and Production](https://github.com/mrcalzon02/ImperiumOfMan/wiki/Occult-Research-and-Production)
 - [Magnum Ship Support](https://github.com/mrcalzon02/ImperiumOfMan/wiki/Magnum-Ship-Support)

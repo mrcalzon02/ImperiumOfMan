@@ -212,10 +212,15 @@ namespace ImperiumOfMan
                 ChaosFaction => 2,
                 _ => 0,
             };
-            if (finish == 0 && raid.RaidType == RaidType.StoryMission)
+            if (raid.RaidType == RaidType.StoryMission)
             {
                 var mission = state.Get<Missions>().Get(raid);
-                if (IsCampaignMission(mission))
+                // The Writ targets an authored Imperial detachment, including on
+                // neutral or subsequently captured stations. This is raid-scoped:
+                // station ownership and ordinary Chaos raid palettes never change.
+                if (HeresyDefinition(mission) != null)
+                    finish = 1;
+                else if (finish == 0 && IsCampaignMission(mission))
                     finish = mission.BeneficiaryFactionId == ChaosFaction ? 2 : 1;
             }
             if (finish == 0) return null;

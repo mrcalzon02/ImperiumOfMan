@@ -2,7 +2,7 @@
 
 Warhammer 40,000 fan overhaul for Quasimorph. This is the development-source reference, not a claim that every feature is in the published Steam package. Actual availability depends on tech, standing, learned patterns, installed game records and configuration.
 
-27 Imperial weapons · 53 Imperial armor pieces · 10 Chaos weapons · 40 Chaos armor pieces · 40 faction quests · 10 preview Heresy quests.
+27 Imperial weapons · 53 Imperial armor pieces · 10 Chaos weapons · 40 Chaos armor pieces · 40 faction quests · 10 Heresy quests (development integration).
 
 ## Contents
 - [Overall Balance Evaluation](https://github.com/mrcalzon02/ImperiumOfMan/wiki/Balance-Evaluation)
@@ -18,7 +18,7 @@ Warhammer 40,000 fan overhaul for Quasimorph. This is the development-source ref
 - [Cybernetics](https://github.com/mrcalzon02/ImperiumOfMan/wiki/Cybernetics)
 - [Deployables](https://github.com/mrcalzon02/ImperiumOfMan/wiki/Deployables)
 - [Quest Campaigns](https://github.com/mrcalzon02/ImperiumOfMan/wiki/Quest-Campaigns)
-- [Heresy Campaign Preview](https://github.com/mrcalzon02/ImperiumOfMan/wiki/Heresy-Campaign-Preview)
+- [The Writ of Heresy (Quests 21–30)](https://github.com/mrcalzon02/ImperiumOfMan/wiki/Heresy-Campaign-Preview)
 - [Rooms and Configuration](https://github.com/mrcalzon02/ImperiumOfMan/wiki/Rooms-and-Configuration)
 - [Occult Research and Production](https://github.com/mrcalzon02/ImperiumOfMan/wiki/Occult-Research-and-Production)
 - [Magnum Ship Support](https://github.com/mrcalzon02/ImperiumOfMan/wiki/Magnum-Ship-Support)

@@ -363,7 +363,8 @@ namespace ImperiumOfMan
 
                 // Resolve by story ID so an in-progress raid with an old floor template uses the same captions.
                 var mission = missions?.Get(raidMetadata);
-                if (!IsCampaignMission(mission))
+                // Heresy is a separate progression/standing policy, but shares authored deck captions.
+                if (!IsCampaignMission(mission) && HeresyDefinition(mission) == null)
                 {
                     UseCustomStationCaptionIfMissing(raidMetadata, ref __result);
                     return;
