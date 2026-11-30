@@ -41,3 +41,7 @@ Authored deck counts are fixed at 3, 3, 4, 4, 5, 5, 6, 6, 7, 7. Native arrivals 
 [Home](https://github.com/mrcalzon02/ImperiumOfMan/wiki/Home) · Source: [development baseline](https://github.com/mrcalzon02/ImperiumOfMan/commit/8d05cf42e7d2fdf7d4fc53ad50298d176446a843) · [src/HeresyCampaign.cs](https://github.com/mrcalzon02/ImperiumOfMan/blob/8d05cf42e7d2fdf7d4fc53ad50298d176446a843/src/HeresyCampaign.cs) · [src/Plugin.HeresyCampaign.cs](https://github.com/mrcalzon02/ImperiumOfMan/blob/8d05cf42e7d2fdf7d4fc53ad50298d176446a843/src/Plugin.HeresyCampaign.cs)
 
 The Heresy-specific deck captions and Imperial raid interior selection are integrated independently of the original campaign's standing checks. The authored detachment uses Imperial room/facility treatment even on neutral or captured sites; station ownership and ordinary mission palettes are unchanged. Previously generated raids retain their saved palette.
+
+### Validation increment
+
+A protected fixture can now build and report all ten native plans without accepting or completing any quest. Fresh offers check the final objective, authored hostile roster, no native ally allocation and lift presets. VictoryDeath does not count as extraction for this arc. This validates planned integration when run, not actual room placement, combat, or every extraction path.

@@ -19,6 +19,15 @@ namespace ImperiumOfMan
         private static bool _heresyRegistered;
         private static bool _heresyFixtureOnly;
         private static bool _heresyDeckCountReady;
+        private static bool _heresyFixturePlanAuditDone;
+
+        private sealed class HeresyOfferRetry
+        {
+            internal string QuestId;
+            internal float NextAttempt;
+        }
+
+        private static readonly ConditionalWeakTable<StoryTriggers, HeresyOfferRetry> HeresyOfferRetries = new();
         private static readonly ConditionalWeakTable<Factions, StoryTriggers> HeresyTradeContext = new();
         private static readonly ConditionalWeakTable<Factions, Faction> DetachedMagnum = new();
         private static readonly Dictionary<string, HeresyMission> HeresyDefinitions =
@@ -266,27 +275,32 @@ namespace ImperiumOfMan
             var definition = declaring ? HeresyCampaign.Missions[0] : HeresyCampaign.Next(passed);
             if (definition == null) return;
             var missions = state.Get<Missions>();
+            if (_heresyFixtureOnly && !_heresyFixturePlanAuditDone)
+                AuditHeresyFixturePlans(state);
             // Keep the current mission (including a failed/evacuated attempt) available.
             if (missions.Values.Any(m => m.IsStoryMission && m.StoryId == definition.Id))
             {
                 if (declaring) triggers.Pass(HeresyCampaign.Declaration);
                 return;
             }
+            var retry = HeresyOfferRetries.GetValue(triggers, _ => new HeresyOfferRetry());
+            float now = Time.realtimeSinceStartup;
+            if (retry.QuestId == definition.Id && now < retry.NextAttempt) return;
+            // Invalid or temporarily unavailable native plans must not throw or allocate
+            // an entire endgame mission on every rendered space update.
+            retry.QuestId = definition.Id;
+            retry.NextAttempt = now + 5f;
             var stations = state.Get<Stations>();
-            var station = stations.Get(definition.Station, logMissing: false);
-            if (station == null)
+            var station = ResolveHeresyStation(stations, missions, definition);
+            if (station == null) return;
+            Mission mission;
+            try { mission = BuildHeresyRaid(state, station, definition); }
+            catch (Exception error)
             {
-                // A deleted campaign location must not be forcibly resurrected or conquered.
-                // Move its investigative office to another existing installation on that body.
-                var original = Data.Stations.GetRecord(definition.Station);
-                if (original == null) return;
-                station = stations.Values.Where(s => s.SpaceObjectId == original.SpaceObjectId &&
-                        !missions.Values.Any(m => m.IsStoryMission && m.StationId == s.Id))
-                    .OrderByDescending(s => s.OwnerFactionId == ItemCategory)
-                    .ThenBy(s => s.Id, StringComparer.Ordinal).FirstOrDefault();
+                Debug.LogWarning("[Cvar_ImperiumOfMan] Heresy offer deferred | " + definition.Id +
+                    " | " + error.GetType().Name + ": " + error.Message);
+                return;
             }
-            if (station == null || missions.Values.Any(m => m.StationId == station.Id && m.IsStoryMission)) return;
-            var mission = BuildHeresyRaid(state, station, definition);
             if (mission == null) return;
             if (missions.Values.Any(m => m.StationId == station.Id))
                 MissionSystem.RemoveMission(missions, station.Id);
@@ -294,7 +308,109 @@ namespace ImperiumOfMan
             if (declaring) triggers.Pass(HeresyCampaign.Declaration);
             if (travel.CurrentSpaceObject == station.SpaceObjectId && UI.IsShowing<SpaceHudScreen>())
                 UI.Get<SpaceHudScreen>().RefreshUIOnArrival(travel.CurrentSpaceObject);
+            HeresyOfferRetries.Remove(triggers);
             Debug.Log("[Cvar_ImperiumOfMan] Heresy mission offered | " + definition.Id + " | " + station.Id);
+        }
+
+        private static Station ResolveHeresyStation(Stations stations, Missions missions, HeresyMission definition)
+        {
+            var station = stations.Get(definition.Station, logMissing: false);
+            if (station != null)
+                return missions.Values.Any(m => m.IsStoryMission && m.StationId == station.Id) ? null : station;
+
+            // A deleted location is never resurrected or conquered by this campaign.
+            // Preserve the original body and avoid overwriting an unrelated story mission.
+            var original = Data.Stations.GetRecord(definition.Station);
+            if (original == null) return null;
+            return stations.Values.Where(s => s.SpaceObjectId == original.SpaceObjectId &&
+                    !missions.Values.Any(m => m.IsStoryMission && m.StationId == s.Id))
+                .OrderByDescending(s => s.OwnerFactionId == ItemCategory)
+                .ThenBy(s => s.Id, StringComparer.Ordinal).FirstOrDefault();
+        }
+
+        // Only the authorized process-scoped, slot-2 fixture can request this audit.
+        // Build native plans on fresh local Mission objects; do not add these objects to
+        // Missions, pass evidence flags, move the ship, award items or generate live floors.
+        // Restore Unity's random state so diagnostic planning does not change the real offer.
+        private static void AuditHeresyFixturePlans(State state)
+        {
+            if (!_heresyFixtureOnly || state.Get<SavedGameMetadata>().Slot != 2 || _heresyFixturePlanAuditDone)
+                return;
+            _heresyFixturePlanAuditDone = true;
+            var randomState = UnityEngine.Random.state;
+            int passed = 0;
+            try
+            {
+                var stations = state.Get<Stations>();
+                var missions = state.Get<Missions>();
+                foreach (var definition in HeresyCampaign.Missions)
+                {
+                    try
+                    {
+                        // An existing story at this station does not prevent auditing its
+                        // template; the diagnostic never replaces that mission.
+                        var station = stations.Get(definition.Station, logMissing: false) ??
+                            ResolveHeresyStation(stations, missions, definition);
+                        var candidate = station == null ? null : BuildHeresyRaid(state, station, definition);
+                        if (candidate == null)
+                        {
+                            Debug.LogWarning("[Cvar_ImperiumOfMan] IOM_HERESY_PLAN_FAIL quest=" +
+                                definition.Number + " reason=unavailable_or_invalid_plan");
+                            continue;
+                        }
+                        passed++;
+                        Debug.Log("[Cvar_ImperiumOfMan] IOM_HERESY_PLAN_PASS quest=" + definition.Number +
+                            " decks=" + definition.CombatDeckCount + " objective=" + definition.Objective +
+                            " station=" + station.Id + " difficulty=" + candidate.MissionDifficulty);
+                    }
+                    catch (Exception error)
+                    {
+                        Debug.LogWarning("[Cvar_ImperiumOfMan] IOM_HERESY_PLAN_FAIL quest=" +
+                            definition.Number + " reason=" + error.GetType().Name + ": " + error.Message);
+                    }
+                }
+            }
+            finally
+            {
+                UnityEngine.Random.state = randomState;
+                Debug.Log("[Cvar_ImperiumOfMan] IOM_HERESY_PLAN_SUMMARY passed=" + passed +
+                    " total=" + HeresyCampaign.Missions.Count + " geometry_and_combat=not_run");
+            }
+        }
+
+        private static bool ValidateHeresyPlan(Mission mission, HeresyMission definition)
+        {
+            string finalId = "stage" + definition.CombatDeckCount;
+            if (mission.WorldStructure.FindLastStage()?.ID != finalId ||
+                !mission.LocationPlans.TryGetValue(finalId, out var final)) return false;
+            foreach (int index in Enumerable.Range(1, definition.CombatDeckCount))
+            {
+                string stageId = "stage" + index;
+                if (!mission.LocationPlans.TryGetValue(stageId, out var plan) ||
+                    !plan.MonstersTableIds.Contains(HeresyRoster(definition.EnemyTier(stageId))) ||
+                    plan.AlliesPointsMult != 0f || plan.AlliesTechLevel != -1 ||
+                    !plan.GetParameter(CampaignDeckKey, out string deck) || deck != definition.Id)
+                    return false;
+                var lifts = plan.GetRule(PresetRuleType.Lifts);
+                if (lifts == null || !lifts.PresetBinaryIds.Any(id => !string.IsNullOrEmpty(id))) return false;
+            }
+
+            // Validate the generated objective payload, not merely the authored story record.
+            string evidence = HeresyEvidenceItem(definition);
+            if (definition.Objective == HeresyObjective.Recover || definition.Objective == HeresyObjective.Hunt)
+            {
+                if (final.AdditionalItemIdsDrop.Count(id => id == evidence) != 1 ||
+                    mission.LocationPlans.Where(p => p.Key != finalId)
+                        .Any(p => p.Value.AdditionalItemIdsDrop.Contains(evidence))) return false;
+                if (definition.Objective == HeresyObjective.Hunt &&
+                    (final.AdditionalMonsterIdsDrop.Count(id => id == definition.Target) != 1 ||
+                     mission.LocationPlans.Where(p => p.Key != finalId)
+                         .Any(p => p.Value.AdditionalMonsterIdsDrop.Contains(definition.Target)))) return false;
+                return true;
+            }
+
+            return final.Rules.Any(rule => rule.RuleType == PresetRuleType.ObjectiveRooms &&
+                rule.Count > 0 && rule.PresetBinaryIds.Any(id => !string.IsNullOrEmpty(id)));
         }
 
         private static Mission BuildHeresyRaid(State state, Station station, HeresyMission m)
@@ -365,6 +481,12 @@ namespace ImperiumOfMan
                 plan.AdditionalItemIdsDrop.Add(HeresyEvidenceItem(m));
             }
             ApplyCampaignDecks(mission);
+            if (!ValidateHeresyPlan(mission, m))
+            {
+                Debug.LogWarning("[Cvar_ImperiumOfMan] Heresy quest " + m.Number +
+                    " rejected: final objective, hostile roster or native lift plan is incomplete");
+                return null;
+            }
             Debug.Log("[Cvar_ImperiumOfMan] Heresy quest " + m.Number + " built with " + decks.Length + " combat decks");
             return mission;
         }
@@ -460,7 +582,7 @@ namespace ImperiumOfMan
         private static class ValidateHeresyExtraction
         {
             private static void Prefix(Missions missions, RaidMetadata raidMetadata, DungeonFinishedData finishedData,
-                StoryTriggers storyTriggers)
+                StoryTriggers storyTriggers, Mercenaries mercenaries)
             {
                 if (!_heresyRegistered || finishedData.Reason != GameFinishedReason.MissionFinished) return;
                 var definition = HeresyDefinition(missions.Get(raidMetadata));
@@ -468,8 +590,16 @@ namespace ImperiumOfMan
                 bool objective = raidMetadata.WinCondition.WinConditionsPassed;
                 bool evidence = definition.Objective != HeresyObjective.Hunt ||
                     raidMetadata.CustomCounters.ContainsKey(DepositionSecured);
-                if (!HeresyCampaign.CanRecordEvidence(definition.Id, objective, evidence, true, HeresyPassed(storyTriggers)))
+                // The native MissionFinished reason also covers VictoryDeath.
+                // Heresy requires the living mercenary and evidence to extract.
+                bool extractedAlive = (mercenaries.MercenaryInRaid != null && !mercenaries.MercenaryInRaid.CreatureData.Health.Dead) &&
+                    finishedData.DeathReason != HealthInfo.DeathReason.VictoryDeath;
+                if (!HeresyCampaign.CanRecordEvidence(definition.Id, objective, evidence, extractedAlive, HeresyPassed(storyTriggers)))
+                {
                     raidMetadata.WinCondition.SetWinConditionPassed(false);
+                    Debug.Log("[Cvar_ImperiumOfMan] Heresy extraction not verified | " + definition.Id +
+                        " | alive=" + extractedAlive + " objective=" + objective + " evidence=" + evidence);
+                }
             }
         }
 
@@ -491,14 +621,15 @@ namespace ImperiumOfMan
         private static class AdvanceHeresyAfterExtraction
         {
             private static bool Prefix(StoryTriggers storyTriggers, RaidMetadata raidMetadata, Mission mission,
-                bool success)
+                Mercenaries mercenaries, bool success)
             {
                 var definition = HeresyDefinition(mission);
                 if (definition == null) return true;
                 bool evidence = definition.Objective != HeresyObjective.Hunt ||
                     raidMetadata.CustomCounters.ContainsKey(DepositionSecured);
+                bool extractedAlive = (mercenaries.MercenaryInRaid != null && !mercenaries.MercenaryInRaid.CreatureData.Health.Dead);
                 if (success && HeresyCampaign.CanRecordEvidence(definition.Id,
-                    raidMetadata.WinCondition.WinConditionsPassed, evidence, true, HeresyPassed(storyTriggers)))
+                    raidMetadata.WinCondition.WinConditionsPassed, evidence, extractedAlive, HeresyPassed(storyTriggers)))
                 {
                     storyTriggers.Pass(definition.EvidenceTrigger);
                     if (HeresyCampaign.CanCountermand(HeresyPassed(storyTriggers)))
