@@ -1,6 +1,11 @@
 [
   {
     "name": "phalanx_pattern",
+    "coordinateHash": "9e726ac9",
+    "topologyHash": "65371525",
+    "originalCoordinateHash": "9e726ac9",
+    "originalTopologyHash": "65371525",
+    "geometryMatchesOriginal": true,
     "triangles": 1440,
     "vertices": 2856,
     "atlas": [
@@ -17,6 +22,11 @@
   },
   {
     "name": "black_meridian_pattern",
+    "coordinateHash": "be77437c",
+    "topologyHash": "3f363e83",
+    "originalCoordinateHash": "be77437c",
+    "originalTopologyHash": "3f363e83",
+    "geometryMatchesOriginal": true,
     "triangles": 1320,
     "vertices": 2592,
     "atlas": [
@@ -33,6 +43,11 @@
   },
   {
     "name": "primaris_foundry_pattern",
+    "coordinateHash": "3859daa1",
+    "topologyHash": "fe356655",
+    "originalCoordinateHash": "3859daa1",
+    "originalTopologyHash": "fe356655",
+    "geometryMatchesOriginal": true,
     "triangles": 756,
     "vertices": 1416,
     "atlas": [
@@ -40,8 +55,8 @@
       256
     ],
     "firstVertex": [
-      -5.9,
-      1,
+      1.54597,
+      -5.781,
       -0.46
     ],
     "meshBytes": 37404,
@@ -49,6 +64,11 @@
   },
   {
     "name": "asteroid_imperial_mine",
+    "coordinateHash": "a7a92796",
+    "topologyHash": "bf80867c",
+    "originalCoordinateHash": "a7a92796",
+    "originalTopologyHash": "bf80867c",
+    "geometryMatchesOriginal": true,
     "triangles": 904,
     "vertices": 1794,
     "atlas": [
@@ -65,6 +85,11 @@
   },
   {
     "name": "asteroid_imperial_habitat",
+    "coordinateHash": "fc800178",
+    "topologyHash": "d669bb69",
+    "originalCoordinateHash": "fc800178",
+    "originalTopologyHash": "d669bb69",
+    "geometryMatchesOriginal": true,
     "triangles": 1044,
     "vertices": 2094,
     "atlas": [
@@ -81,6 +106,11 @@
   },
   {
     "name": "asteroid_imperial_tankfarm",
+    "coordinateHash": "3f49a2d3",
+    "topologyHash": "13ab9f21",
+    "originalCoordinateHash": "3f49a2d3",
+    "originalTopologyHash": "13ab9f21",
+    "geometryMatchesOriginal": true,
     "triangles": 1120,
     "vertices": 2154,
     "atlas": [
@@ -97,6 +127,11 @@
   },
   {
     "name": "asteroid_imperial_relay",
+    "coordinateHash": "087b2ede",
+    "topologyHash": "01fb2890",
+    "originalCoordinateHash": "087b2ede",
+    "originalTopologyHash": "01fb2890",
+    "geometryMatchesOriginal": true,
     "triangles": 1008,
     "vertices": 1986,
     "atlas": [
@@ -113,6 +148,11 @@
   },
   {
     "name": "asteroid_chaos_forge",
+    "coordinateHash": "e5fbe9b8",
+    "topologyHash": "fc4ea128",
+    "originalCoordinateHash": "e5fbe9b8",
+    "originalTopologyHash": "fc4ea128",
+    "geometryMatchesOriginal": true,
     "triangles": 988,
     "vertices": 1950,
     "atlas": [
@@ -129,6 +169,11 @@
   },
   {
     "name": "asteroid_chaos_shrine",
+    "coordinateHash": "58458776",
+    "topologyHash": "bb1164b3",
+    "originalCoordinateHash": "58458776",
+    "originalTopologyHash": "bb1164b3",
+    "geometryMatchesOriginal": true,
     "triangles": 922,
     "vertices": 1848,
     "atlas": [

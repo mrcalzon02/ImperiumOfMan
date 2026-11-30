@@ -57,19 +57,19 @@ function buildKit(){
   }
   for(let i=0;i<n;i++){let a=(i+.5)*tau/n;m.radial(a,4.79,.76,[.62,1.45,.30],1,"ring_ribs",imp?5:2);m.radial(a,5.76,.10,[.22,1.15,.33],4,"ring_windows");m.radial(a,4.75,-.8,[.9,.68,.50],3,"underside_radiators");
    if(i%2===0){let x=4.52*cos(a),y=4.52*sin(a);m.box([x,y,1.19],[.70,.70,.82],2,"ring_towers",a,1);m.cone([x,y,1.86],.47,.035,imp?1:1.65,imp?4:5,1,"tower_crowns",a)}}
-  m.box([0,0,1.38],[3.25,2.12,.62],5,"nave_base",0,1);m.box([0,0,2.02],[2.35,1.55,.83],2,"nave",0,5);m.cone([0,0,2.74],1.30,.28,.70,4,1,"nave_roof",pi/4);
+  m.box([0,0,1.38],[3.25,2.12,.62],5,"nave_base",1);m.box([0,0,2.02],[2.35,1.55,.83],2,"nave",5);m.cone([0,0,2.74],1.30,.28,.70,4,1,"nave_roof",pi/4);
   for(let a of [pi/4,3*pi/4,5*pi/4,7*pi/4]){let x=1.32*cos(a),y=1.32*sin(a);m.box([x,y,2.15],[.60,.60,1.82],5,"sanctum_towers",a,2);m.cone([x,y,3.25],.43,.035,imp?.70:1.7,4,1,"sanctum_spires",a);m.box([x,y,2.25],[.63,.63,.25],4,"sanctum_windows",a)}
   m.box([0,0,2.88],[.85,.85,1.6],0,"central_spire",0,1);m.cone([0,0,4.11],.61,.045,imp?1.15:1.7,4,1,"central_crown",pi/4);
   if(!imp)for(let [a,r,h] of [[.4,5.5,2.4],[2.4,5.65,1.8],[4.7,5.9,2.9]]){m.cone([r*cos(a),r*sin(a),.65+h/2],.72,.04,h,5,5,"warped_fin_growth",a);m.radial(a,4.9,-.9,[1.3,.7,.7],2,"salvage_plates")}
   return m;
  }
- function foundry(){let m=new Mesh();m.box([0,0,0],[11.8,2,.92],0,"main_keel",0,2);m.box([0,0,-.72],[10.4,.8,.72],3,"under_keel");
-  m.box([-3.95,0,.63],[2.3,3.55,1.18],2,"command_block",0,1);m.box([-4.4,0,1.52],[1.3,1.5,.65],0,"bridge",0,2);m.box([-4.4,-.82,1.52],[1.1,.18,.30],4,"bridge_windows");
-  for(let x of [-1.9,.1,2.1]){m.box([x,0,.65],[1.78,3,1.1],2,"smelter_bays",0,1);m.cone([x,0,1.65],.78,.78,1,8,0,"forge_reactors");m.cone([x,0,2.32],.78,.38,.38,8,1,"reactor_caps");
-   for(let y of [-1.75,1.75]){m.box([x,y,-.14],[1.48,1.22,.68],3,"radiator_panels",0,1);m.box([x,y,.25],[1.32,.22,.18],4,"service_lights")}
+ function foundry(){let m=new Mesh();m.box([0,0,0],[11.8,2,.92],0,"main_keel",2);m.box([0,0,-.72],[10.4,.8,.72],3,"under_keel");
+  m.box([-3.95,0,.63],[2.3,3.55,1.18],2,"command_block",1);m.box([-4.4,0,1.52],[1.3,1.5,.65],0,"bridge",2);m.box([-4.4,-.82,1.52],[1.1,.18,.30],4,"bridge_windows");
+  for(let x of [-1.9,.1,2.1]){m.box([x,0,.65],[1.78,3,1.1],2,"smelter_bays",1);m.cone([x,0,1.65],.78,.78,1,8,0,"forge_reactors");m.cone([x,0,2.32],.78,.38,.38,8,1,"reactor_caps");
+   for(let y of [-1.75,1.75]){m.box([x,y,-.14],[1.48,1.22,.68],3,"radiator_panels",1);m.box([x,y,.25],[1.32,.22,.18],4,"service_lights")}
    for(let y of [-.84,.84]){m.cone([x,y,1.58],.23,.23,1.36,6,6,"exhaust_stacks");m.cone([x,y,2.32],.28,.28,.13,6,1,"stack_collars")}}
-  for(let y of [-2.55,2.55]){m.box([3.95,y,.03],[2.05,2.3,.62],0,"cargo_docks",0,2);m.box([4.75,y,.48],[.35,1.7,.35],1,"clamps");m.box([3.9,y*1.38,.01],[1.35,.22,.27],4,"dock_beacons")}
-  m.box([4.45,0,.58],[2.15,2.4,1.06],0,"cargo_exchange",0,1);for(let x of [-5.45,5.45])m.box([x,0,-.20],[.65,1.8,1.12],2,"end_caps",0,1);return m;
+  for(let y of [-2.55,2.55]){m.box([3.95,y,.03],[2.05,2.3,.62],0,"cargo_docks",2);m.box([4.75,y,.48],[.35,1.7,.35],1,"clamps");m.box([3.9,y*1.38,.01],[1.35,.22,.27],4,"dock_beacons")}
+  m.box([4.45,0,.58],[2.15,2.4,1.06],0,"cargo_exchange",1);for(let x of [-5.45,5.45])m.box([x,0,-.20],[.65,1.8,1.12],2,"end_caps",1);return m;
  }
  function rock(m,seed,wide){let rand=rng(seed),n=11,angles=Array.from({length:n},(_,i)=>i*tau/n+rand(-.09,.09)),scale=angles.map(()=>rand(.82,1.16)),levels=[[.55,-2.35],[.96,-1.35],[1.05,-.28],[.82,.42],[.58,.67]],rings=[];
   for(let j=0;j<levels.length;j++){let [r,z]=levels[j];rings.push(angles.map((a,i)=>{let zz=z+(j<3?rand(-.32,.32):rand(-.09,.09)),rr=4.15*r*scale[i]*rand(.95,1.05);return [rr*cos(a)*wide,rr*sin(a),zz]}))}
@@ -148,12 +148,16 @@ function buildKit(){
    for(let y=Math.max(0,Math.floor(Math.min(aa[1],bb[1],cc[1])));y<=Math.min(size-1,Math.ceil(Math.max(aa[1],bb[1],cc[1])));y++)for(let x=Math.max(0,Math.floor(Math.min(aa[0],bb[0],cc[0])));x<=Math.min(size-1,Math.ceil(Math.max(aa[0],bb[0],cc[0])));x++){let i=y*size+x,b0=((bb[1]-cc[1])*(x-cc[0])+(cc[0]-bb[0])*(y-cc[1]))/den,b1=((cc[1]-aa[1])*(x-cc[0])+(aa[0]-cc[0])*(y-cc[1]))/den,b2=1-b0-b1;if(Math.min(b0,b1,b2)<-1e-5)continue;let z=b0*aa[2]+b1*bb[2]+b2*cc[2];if(z<=depth[i])continue;depth[i]=z;let tx=clamp(Math.floor((b0*u[0]+b1*v[0]+b2*w[0])*a.W),0,a.W-1),ty=clamp(Math.floor((1-b0*u[1]-b1*v[1]-b2*w[1])*a.H),0,a.H-1),c=a.pal[a.pix[ty*a.W+tx]];buf[i*3]=Math.round(c[0]*sh);buf[i*3+1]=Math.round(c[1]*sh);buf[i*3+2]=Math.round(c[2]*sh)}
   }return buf;
  }
+ // Fingerprints of the original uploaded OBJ coordinates (five decimals) and triangle index order.
+ const originalGeometry={"asteroid_chaos_forge":["e5fbe9b8","fc4ea128"],"asteroid_chaos_shrine":["58458776","bb1164b3"],"asteroid_imperial_habitat":["fc800178","d669bb69"],"asteroid_imperial_mine":["a7a92796","bf80867c"],"asteroid_imperial_relay":["087b2ede","01fb2890"],"asteroid_imperial_tankfarm":["3f49a2d3","13ab9f21"],"black_meridian_pattern":["be77437c","3f363e83"],"phalanx_pattern":["9e726ac9","65371525"],"primaris_foundry_pattern":["3859daa1","fe356655"]};
+ function fingerprint(values){let h=2166136261;for(let n of values)for(let k=0;k<4;k++){h=Math.imul(h^((n>>>(8*k))&255),16777619)>>>0}return h.toString(16).padStart(8,"0")}
  let files={},report=[],sheet=new Uint8Array(768*768*3),atlases={};
  for(let i=0;i<models.length;i++){let [name,kind,rocky,n,m]=models[i];if(m.f.length!==n||m.v.length>65535||m.v.some(v=>v.some(x=>!Number.isFinite(x))))throw Error(name+" triangle/vertex validation "+m.f.length+" vs "+n);
   let a=atlases[kind+rocky]??(atlases[kind+rocky]=atlas(kind,rocky)),prefix="src/Art/StationModels/iom_station_"+name;
   files[prefix+".meshbytes"]=meshBytes(m);files[prefix+"_model.png"]=png(a.W,a.H,a.pix,a.pal);
   let image=render(m,a,256);for(let y=0;y<256;y++)sheet.set(image.subarray(y*768,(y+1)*768),((Math.floor(i/3)*256+y)*768+(i%3)*256)*3);
-  report.push({name,triangles:n,vertices:m.v.length,atlas:[a.W,a.H],firstVertex:m.v[0].map(x=>Number(x.toFixed(5))),meshBytes:files[prefix+".meshbytes"].length,textureBytes:files[prefix+"_model.png"].length});
+  let coordinateHash=fingerprint(m.v.flat().map(x=>Math.round(Number(x.toFixed(5))*100000))),topologyHash=fingerprint(m.f.flat());
+  report.push({name,coordinateHash,topologyHash,originalCoordinateHash:originalGeometry[name][0],originalTopologyHash:originalGeometry[name][1],geometryMatchesOriginal:coordinateHash===originalGeometry[name][0]&&topologyHash===originalGeometry[name][1],triangles:n,vertices:m.v.length,atlas:[a.W,a.H],firstVertex:m.v[0].map(x=>Number(x.toFixed(5))),meshBytes:files[prefix+".meshbytes"].length,textureBytes:files[prefix+"_model.png"].length});
  }
  files["media/StationArt/world-map-texture-review.png"]=png(768,768,sheet,null);
  return {files,report};
