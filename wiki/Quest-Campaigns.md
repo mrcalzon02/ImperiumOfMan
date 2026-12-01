@@ -79,7 +79,7 @@ Four raids offer a second way to finish. The briefing names the evidence and exp
 
 ## Fringe outposts
 
-Each asteroid has one station, a map entry, and a native orbital interior chosen for its role. The 1.1.19 candidate puts the four belts immediately outside Saturn's occupied orbital envelope, in a compact co-moving sector rather than widely separated rings. Each band's four asteroids share a rail; all four belts stay alongside Saturn. The 1.1.18 Steam build still uses the older layout until the candidate is tested and published. The outposts have small populations and contribute zero base power and technology.
+Each asteroid has one station, a map entry, and a native orbital interior chosen for its role. The 1.1.19 candidate puts the four belts immediately outside Saturn's occupied orbital envelope, in a compact co-moving sector rather than widely separated rings. Each band's four asteroids share a rail; all four belts stay alongside Saturn. The 1.1.18 Steam build still uses the older layout until the candidate passes headed checks and is published. Native compilation has passed. [Patch notes](https://github.com/mrcalzon02/ImperiumOfMan/blob/main/docs/releases/PATCH_NOTES_1.1.19.md). The outposts have small populations and contribute zero base power and technology.
 
 | Orbit | Asteroids and initial occupants |
 | --- | --- |

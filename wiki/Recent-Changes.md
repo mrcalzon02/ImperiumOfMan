@@ -2,7 +2,7 @@
 
 ## 1.1.19 candidate — compact Saturn frontier
 
-Keep the Starless March asteroid bases immediately outside Saturn's occupied orbital range. Replace the prior oversized orbit factors with native Saturn solar rails and a compact co-moving sector. Preserve campaign identities, local orbit models, and normal travel timing. Native compile and actual travel/map verification are outstanding. Steam remains 1.1.18.
+Keep the Starless March asteroid bases immediately outside Saturn's occupied orbital range. Replace the prior oversized orbit factors with native Saturn solar rails and a compact co-moving sector. Preserve campaign identities, local orbit models, and normal travel timing. Native compilation passed. The initial automatic headed run was cancelled; the exact compiled candidate has been resubmitted for travel and map verification. Steam remains 1.1.18. [Full 1.1.19 patch notes](https://github.com/mrcalzon02/ImperiumOfMan/blob/main/docs/releases/PATCH_NOTES_1.1.19.md).
 
 ## 1.1.18 Steam release — regional approaches and orbital height
 

@@ -1,8 +1,8 @@
 # Runtime package
 
-## Current release — 1.1.14
+## Current Steam release — 1.1.18
 
-Download the Overdrive package from GitHub or subscribe to Imperium Reforged on Steam. For a manual installation, use the four files in the ZIP's `ImperiumOfMan` folder together. [GitHub release](https://github.com/mrcalzon02/ImperiumOfMan/releases/tag/v1.1.14) · [Steam Workshop](https://steamcommunity.com/sharedfiles/filedetails/?id=3754620214)
+Subscribe to Imperium Reforged on Steam for the current verified public version. The 1.1.19 compact Saturn update has passed native compilation but awaits headed travel verification. [1.1.19 patch notes](../docs/releases/PATCH_NOTES_1.1.19.md). The historical 1.1.14 Overdrive package remains available from GitHub. For a manual installation, use the four files in the ZIP's `ImperiumOfMan` folder together. [GitHub release](https://github.com/mrcalzon02/ImperiumOfMan/releases/tag/v1.1.14) · [Steam Workshop](https://steamcommunity.com/sharedfiles/filedetails/?id=3754620214)
 
 ## Crafting map test package — 1.1.11
 

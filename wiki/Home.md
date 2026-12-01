@@ -41,3 +41,8 @@ The **1.1.18.0 Steam release** passed native compilation and the headed test: po
 
 ---
 [Home](https://github.com/mrcalzon02/ImperiumOfMan/wiki/Home) · Source: [development baseline](https://github.com/mrcalzon02/ImperiumOfMan/commit/8d05cf42e7d2fdf7d4fc53ad50298d176446a843) · [README.md](https://github.com/mrcalzon02/ImperiumOfMan/blob/8d05cf42e7d2fdf7d4fc53ad50298d176446a843/README.md) · [src/Plugin.Core.cs](https://github.com/mrcalzon02/ImperiumOfMan/blob/8d05cf42e7d2fdf7d4fc53ad50298d176446a843/src/Plugin.Core.cs)
+
+
+### Upcoming 1.1.19 update
+
+All sixteen Starless March asteroid destinations are being compacted immediately outside Saturn. Native compilation passed; travel estimates and headed orbital arrival tests are in progress. [Patch notes](https://github.com/mrcalzon02/ImperiumOfMan/blob/main/docs/releases/PATCH_NOTES_1.1.19.md).
