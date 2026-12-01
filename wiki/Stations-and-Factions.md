@@ -84,3 +84,8 @@ Neith is listed in Venus orbit, not Saturn. Nine textured 3D model patterns are 
 
 ---
 [Home](https://github.com/mrcalzon02/ImperiumOfMan/wiki/Home) · Source: [development baseline](https://github.com/mrcalzon02/ImperiumOfMan/commit/8d05cf42e7d2fdf7d4fc53ad50298d176446a843) · [src/Plugin.Stations.cs](https://github.com/mrcalzon02/ImperiumOfMan/blob/8d05cf42e7d2fdf7d4fc53ad50298d176446a843/src/Plugin.Stations.cs) · [src/Plugin.ChaosFaction.cs](https://github.com/mrcalzon02/ImperiumOfMan/blob/8d05cf42e7d2fdf7d4fc53ad50298d176446a843/src/Plugin.ChaosFaction.cs) · [src/Plugin.ImperialCapitals.cs](https://github.com/mrcalzon02/ImperiumOfMan/blob/8d05cf42e7d2fdf7d4fc53ad50298d176446a843/src/Plugin.ImperialCapitals.cs)
+
+
+## Regional orbital approaches (1.1.18 candidate)
+
+Mars, Venus and the two orbital Titan facilities gain independent approach destinations. Surface facilities retain their planetary mission geography; the ship travels to the new approach instead of sharing a native planet or station body. Neith retains its existing body ID and its Venus region. See [System Map and Overdrive](https://github.com/mrcalzon02/ImperiumOfMan/wiki/System-Map-and-Overdrive) for the full assignment table, migration behavior and current test status.

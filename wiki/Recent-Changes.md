@@ -1,5 +1,9 @@
 # Release status and recent changes
 
+## 1.1.18 regional approach and orbital height candidate
+
+Lower custom station geometry relative to its world anchor, correct native automatic orbital camera targeting, and give eleven facilities separate approach bodies in the Mars, Venus and Titan regions. Native station IDs and original mission templates remain unchanged. Native compilation and headed acceptance are pending. The Workshop release remains 1.1.15. See [System Map and Overdrive](https://github.com/mrcalzon02/ImperiumOfMan/wiki/System-Map-and-Overdrive).
+
 ## Rendering repairs under test — 1.1.17
 
 The released 1.1.15 build's ordinary Comms QUESTS entry opens, and the observed catalog held 152 entries, but the graph displayed no cards. The subsequent 1.1.16 local candidate bound all 16 asteroid and three orbital attachment meshes and UV atlases and completed real travel to Ashmouth and Slag Vigil. However, the models were not properly framed after arrival and the quest graph still showed no cards. 1.1.16 was not published.
