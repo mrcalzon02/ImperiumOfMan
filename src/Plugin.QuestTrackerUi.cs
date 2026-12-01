@@ -23,11 +23,27 @@ namespace ImperiumOfMan
         private static bool IsQuestTrackerModule(string moduleId) =>
             moduleId == CommsModule || moduleId == "research" || moduleId == OccultModule;
 
-        [HarmonyPatch(typeof(MagnumModuleWindow), "Show", new Type[] { typeof(string) })]
+        // The native ship screen updates its module window regardless of whether
+        // the optional upgrade tree is open. Use the inspected Update signature,
+        // not an assumed overload of MagnumModuleWindow.Show.
+        [HarmonyPatch(typeof(SpaceshipScreen), "Update")]
         private static class BindQuestTrackerToModule
         {
-            private static void Postfix(MagnumModuleWindow __instance, string __0)
-                => BindQuestTrackerOwner(__instance, __0, true);
+            private static void Postfix(MagnumModuleWindow ____moduleWindow)
+            {
+                if (____moduleWindow == null || !____moduleWindow.gameObject.activeInHierarchy ||
+                    !QuestTrackerEnabled || !IsQuestTrackerModule(____moduleWindow.ModuleId))
+                {
+                    if (_questTrackerModuleOwner != null) _questTrackerModuleOwner.Configure(false);
+                    _questTrackerModuleOwner = null;
+                    return;
+                }
+
+                if (_questTrackerModuleOwner == null ||
+                    _questTrackerModuleOwner.gameObject != ____moduleWindow.gameObject ||
+                    !_questTrackerModuleOwner.Eligible)
+                    BindQuestTrackerOwner(____moduleWindow, ____moduleWindow.ModuleId, true);
+            }
         }
 
         [HarmonyPatch(typeof(MagnumModuleTechTreeWindow), "RefreshGrid")]
