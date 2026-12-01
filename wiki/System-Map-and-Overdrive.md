@@ -47,6 +47,6 @@ The raid minimap is a separate feature from the system map. Open it with the nat
 
 ## Validation status
 
-The combined 1.1.15 candidate compiled and was installed locally with verified runtime files. The textured geometry and assignment tables are committed, but actual in-game screenshot proof of the custom asteroid renders is still outstanding. The contact sheet above is not presented as such proof.
+The combined 1.1.15 build compiled, was installed locally with verified runtime files, and was published to Steam. The textured geometry and assignment tables are committed, but actual in-game screenshot proof of the custom asteroid renders is still outstanding. The contact sheet above is not presented as such proof.
 
 [Home](https://github.com/mrcalzon02/ImperiumOfMan/wiki/Home) · [Recent changes](https://github.com/mrcalzon02/ImperiumOfMan/wiki/Recent-Changes) · [Combined source](https://github.com/mrcalzon02/ImperiumOfMan/commit/f3fd9642031379951f5b2fc0f563371f1a4db5c3)

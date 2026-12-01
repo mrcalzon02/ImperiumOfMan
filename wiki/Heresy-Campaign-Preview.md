@@ -1,6 +1,6 @@
 # The Writ of Heresy — Imperial quests 21–30
 
-**Integrated in the 1.1.15 candidate:** normal source registration no longer requires a preview marker. The arc begins only after actual Inner Writ completion and successful generation of quest 21. The combined candidate passed native compilation and local installation; its full gameplay sequence and Steam publication remain unconfirmed. Ten quests pit the Magnum against the Imperium; enemy equipment tier does not downgrade the player's tech or mission difficulty.
+**Integrated in the 1.1.15 Steam release:** normal source registration no longer requires a preview marker. The arc begins only after actual Inner Writ completion and successful generation of quest 21. The combined build passed native compilation and local installation and is published on Steam. Its full gameplay sequence remains unconfirmed. Ten quests pit the Magnum against the Imperium; enemy equipment tier does not downgrade the player's tech or mission difficulty.
 
 | Mission | Station | Force tier | Combat decks | Issuer | Objective |
 |---|---|---|---:|---|---|

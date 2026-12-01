@@ -1,0 +1,3 @@
+# Headed visual verification
+
+Use the existing Core30 graphical game runner and the engine-native screenshot procedure documented in the private runner repository at `docs/QUASIMORPH_HEADED_VISUAL_PROOF.md`. Reuse `tools/quasimorph_game_render_proof/` and its workflow rather than reconstructing foreground desktop automation. Pin the exact released DLL, verify a disposable campaign, capture actual game frames, preserve evidence, and verify cleanup. Headless builds, asset renders and main-menu logs are not substitutes for gameplay screenshots. Do not expose the private runner's saved campaign contents or ship its diagnostic helper.

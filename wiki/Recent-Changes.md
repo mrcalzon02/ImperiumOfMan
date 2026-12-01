@@ -1,8 +1,8 @@
 # Release status and recent changes
 
-## Version 1.1.15 candidate
+## Version 1.1.15 — Steam release
 
-The combined source at [f3fd96420313](https://github.com/mrcalzon02/ImperiumOfMan/commit/f3fd9642031379951f5b2fc0f563371f1a4db5c3) passed native compilation (zero warnings/errors), quest-tracker API diagnostics, and hash-verified local installation of all four runtime files. It has not yet been confirmed in headed gameplay or published to Steam. The earlier published GitHub release is [1.1.14 Overdrive](https://github.com/mrcalzon02/ImperiumOfMan/releases/tag/v1.1.14). Development source, local candidate, and public release are distinct.
+The combined source at [f3fd96420313](https://github.com/mrcalzon02/ImperiumOfMan/commit/f3fd9642031379951f5b2fc0f563371f1a4db5c3) passed native compilation (zero warnings/errors), quest-tracker API diagnostics, and hash-verified local installation of all four runtime files. The exact package is now published on [Steam Workshop](https://steamcommunity.com/sharedfiles/filedetails/?id=3754620214), with a verified upload and remote readback. Native main-menu launch succeeded. Gameplay/visual acceptance remains outstanding. The earlier published GitHub release is [1.1.14 Overdrive](https://github.com/mrcalzon02/ImperiumOfMan/releases/tag/v1.1.14). Development source, local candidate, and public release are distinct.
 
 | Area | Change | Verification |
 |---|---|---|
