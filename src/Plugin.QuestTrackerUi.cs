@@ -16,27 +16,51 @@ namespace ImperiumOfMan
         private static QuestTrackerWindow _questTrackerWindow;
         private static int _questTrackerClosedFrame = -1;
 
+        // The normal module window is visible before the optional upgrade tree.
+        // Binding only RefreshGrid left ordinary Comms and Research users without a tab.
+        private static QuestTrackerOwner _questTrackerModuleOwner;
+
+        private static bool IsQuestTrackerModule(string moduleId) =>
+            moduleId == CommsModule || moduleId == "research" || moduleId == OccultModule;
+
+        [HarmonyPatch(typeof(MagnumModuleWindow), "Show", new Type[] { typeof(string) })]
+        private static class BindQuestTrackerToModule
+        {
+            private static void Postfix(MagnumModuleWindow __instance, string __0)
+                => BindQuestTrackerOwner(__instance, __0, true);
+        }
+
         [HarmonyPatch(typeof(MagnumModuleTechTreeWindow), "RefreshGrid")]
         private static class BindQuestTrackerToResearch
         {
             private static void Postfix(MagnumModuleTechTreeWindow __instance, string ____moduleId)
+                => BindQuestTrackerOwner(__instance, ____moduleId, false);
+        }
+
+        private static void BindQuestTrackerOwner(Component owner, string moduleId, bool primary)
+        {
+            var lifecycle = owner.GetComponent<QuestTrackerOwner>();
+            bool eligible = QuestTrackerEnabled && IsQuestTrackerModule(moduleId);
+            // Prefer the ordinary module window while it is active. Opening the
+            // upgrade tree must not create a competing canvas or steal ownership.
+            if (!primary && _questTrackerModuleOwner != null &&
+                _questTrackerModuleOwner.isActiveAndEnabled && _questTrackerModuleOwner.Eligible)
+                eligible = false;
+            if (!eligible)
             {
-                var lifecycle = __instance.GetComponent<QuestTrackerOwner>();
-                bool eligible = QuestTrackerEnabled && (____moduleId == CommsModule || ____moduleId == "research" ||
-                    ____moduleId == OccultModule);
-                if (!eligible)
-                {
-                    if (lifecycle != null) lifecycle.Configure(false);
-                    return;
-                }
-                if (lifecycle == null) lifecycle = __instance.gameObject.AddComponent<QuestTrackerOwner>();
-                lifecycle.Configure(true);
+                if (lifecycle != null) lifecycle.Configure(false);
+                if (primary && _questTrackerModuleOwner == lifecycle) _questTrackerModuleOwner = null;
+                return;
             }
+            if (lifecycle == null) lifecycle = owner.gameObject.AddComponent<QuestTrackerOwner>();
+            if (primary) _questTrackerModuleOwner = lifecycle;
+            lifecycle.Configure(true);
         }
 
         private sealed class QuestTrackerOwner : MonoBehaviour
         {
             private bool _eligible;
+            internal bool Eligible => _eligible;
             internal void Configure(bool enabled)
             {
                 _eligible = enabled;
@@ -56,8 +80,18 @@ namespace ImperiumOfMan
                 canvas.renderMode = RenderMode.ScreenSpaceOverlay;
                 canvas.sortingOrder = 29010;
                 root.GetComponent<CanvasScaler>().uiScaleMode = CanvasScaler.ScaleMode.ConstantPixelSize;
-                _questTrackerWindow = root.AddComponent<QuestTrackerWindow>();
-                _questTrackerWindow.Initialize(this);
+                try
+                {
+                    var window = root.AddComponent<QuestTrackerWindow>();
+                    window.Initialize(this);
+                    _questTrackerWindow = window;
+                    Debug.Log("[Cvar_ImperiumOfMan] Quest tracker tab attached to " + gameObject.name);
+                }
+                catch (Exception error)
+                {
+                    UnityEngine.Object.Destroy(root);
+                    Debug.LogError("[Cvar_ImperiumOfMan] Quest tracker tab initialization failed: " + error);
+                }
             }
             private void Release()
             {
@@ -129,15 +163,10 @@ namespace ImperiumOfMan
                 }
                 _tab = Make(transform, "Quest tracker tab", new Vector2(1, .31f), new Vector2(1, .31f));
                 _tab.pivot = new Vector2(1, .5f);
-                _tab.sizeDelta = new Vector2(52, 132);
-                _tab.anchoredPosition = new Vector2(-2, 0);
+                _tab.sizeDelta = new Vector2(116, 40);
+                _tab.anchoredPosition = new Vector2(-16, 0);
                 var tabLabel = Button(_tab, "QUESTS", Open);
-                // The narrow screen-edge tab must retain a readable word, not wrap each letter.
-                tabLabel.rectTransform.anchorMin = tabLabel.rectTransform.anchorMax = new Vector2(.5f, .5f);
-                tabLabel.rectTransform.pivot = new Vector2(.5f, .5f);
-                tabLabel.rectTransform.anchoredPosition = Vector2.zero;
-                tabLabel.rectTransform.sizeDelta = new Vector2(124, 44);
-                tabLabel.rectTransform.localRotation = Quaternion.Euler(0, 0, 90);
+                tabLabel.fontSize = 16;
                 tabLabel.enableWordWrapping = false;
                 _panel = Stretch(transform, "Quest tracker panel", 8, 8, 8, 8);
                 Paint(_panel, Background);
@@ -195,7 +224,7 @@ namespace ImperiumOfMan
 
             private void Open()
             {
-                if (!QuestTrackerEnabled) return;
+                if (!QuestTrackerEnabled || !QuestTrackerContextVisible()) return;
                 _oldSelection = EventSystem.current?.currentSelectedGameObject;
                 _expanded = true;
                 _tab.gameObject.SetActive(false);
@@ -221,11 +250,19 @@ namespace ImperiumOfMan
                 GetComponent<CanvasScaler>().scaleFactor = Mathf.Max(.35f, Mathf.Min(Screen.width / 1280f, Screen.height / 720f));
             }
 
+            private static bool QuestTrackerContextVisible() =>
+                UI.IsShowing<SpaceshipScreen>() &&
+                !UI.IsAnyShowing(typeof(SpaceshipScreen), typeof(MagnumModuleTechTreeWindow));
+
             private void Update()
             {
                 if (Owner == null || !Owner.gameObject.activeInHierarchy || !QuestTrackerEnabled)
                 { RemoveQuestTracker(); return; }
                 if (_screenWidth != Screen.width || _screenHeight != Screen.height) Scale();
+                bool visible = QuestTrackerContextVisible();
+                if (!visible && _expanded) Close();
+                bool showTab = visible && !_expanded;
+                if (_tab.gameObject.activeSelf != showTab) _tab.gameObject.SetActive(showTab);
                 if (!_expanded) return; // no quest enumeration, polling or graph work while collapsed
                 if (Input.GetKeyDown(KeyCode.Escape)) { Close(); return; }
                 if (Input.GetKeyDown(KeyCode.F) && (Input.GetKey(KeyCode.LeftControl) || Input.GetKey(KeyCode.RightControl)))
