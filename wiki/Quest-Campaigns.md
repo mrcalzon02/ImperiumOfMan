@@ -79,7 +79,7 @@ Four raids offer a second way to finish. The briefing names the evidence and exp
 
 ## Fringe outposts
 
-Each asteroid has one station, a map entry, and a native orbital interior chosen for its role. The four orbits range from 1.8 to 3.1 times Saturn's map orbit radius. Each band's four asteroids share an orbit and travel in the same direction. The outposts have small populations and contribute zero base power and technology.
+Each asteroid has one station, a map entry, and a native orbital interior chosen for its role. The 1.1.19 candidate puts the four belts immediately outside Saturn's occupied orbital envelope, in a compact co-moving sector rather than widely separated rings. Each band's four asteroids share a rail; all four belts stay alongside Saturn. The 1.1.18 Steam build still uses the older layout until the candidate is tested and published. The outposts have small populations and contribute zero base power and technology.
 
 | Orbit | Asteroids and initial occupants |
 | --- | --- |

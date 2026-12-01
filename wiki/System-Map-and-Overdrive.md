@@ -81,3 +81,8 @@ The art uses existing textured model patterns rather than introducing new asset 
 
 **Verification:** 1.1.17 completed real travel to both fringe asteroid locations and rendered quest cards; its models were still near the flight camera edge, and a test selected the already-selected quest because its numbered card caption differed from the unnumbered inspector title. 1.1.18 corrects these issues in source. Native build and headed acceptance passed. The actual station geometry was approximately 5.79 scene units below the body anchor at all four tested arrivals, with each model centered in the normal flight view. The tested package has been published to Steam and the remote content change verified.
 
+
+
+## Compact Saturn fringe (1.1.19 candidate)
+
+The sixteen fringe bases remain beyond Saturn, not in the inner system. The proposed rails are based on Saturn's actual native solar motion ring and the occupied native and custom installation envelope around Saturn, including the Titan approaches. Four compact exterior lanes share Saturn's angular rate, with approximately two local ship-orbit radii plus clearance between adjacent lanes and stations. The map uses those same solar ring scale factors. The existing asteroid IDs, station IDs, mission order, faction adjacency and local flight presentation remain unchanged; old fringe orbital phases are aligned to the new layout during normal load. Normal native interplanetary travel to Saturn is not shortened by this relocation, and Overdrive is unchanged. Native travel estimates, real arrivals, map visibility and clearance are pending verification.

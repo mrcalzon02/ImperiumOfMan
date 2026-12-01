@@ -1,5 +1,9 @@
 # Release status and recent changes
 
+## 1.1.19 candidate — compact Saturn frontier
+
+Keep the Starless March asteroid bases immediately outside Saturn's occupied orbital range. Replace the prior oversized orbit factors with native Saturn solar rails and a compact co-moving sector. Preserve campaign identities, local orbit models, and normal travel timing. Native compile and actual travel/map verification are outstanding. Steam remains 1.1.18.
+
 ## 1.1.18 Steam release — regional approaches and orbital height
 
 Lower custom station geometry relative to its world anchor, correct native automatic orbital camera targeting, and give eleven facilities separate approach bodies in the Mars, Venus and Titan regions. Native station IDs and original mission templates remain unchanged. Native compilation and headed acceptance passed. Core30 verified all 27 model bindings, all eleven separate regional approaches, quest-card selection and four actual native arrivals. Original campaign files and package restoration passed. The exact tested package is published on [Steam Workshop](https://steamcommunity.com/sharedfiles/filedetails/?id=3754620214). Steam accepted the update and remote content readback confirmed the change. Source commit: `bf66f8d37f9f66ca646cb98c33812138fc2e4e01`. The dungeon minimap and full campaign playthrough remain unverified. See [System Map and Overdrive](https://github.com/mrcalzon02/ImperiumOfMan/wiki/System-Map-and-Overdrive).

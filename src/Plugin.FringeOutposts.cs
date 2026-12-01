@@ -13,7 +13,57 @@ namespace ImperiumOfMan
         private const string FringeIdPrefix = "iomFringe";
         private const int OutpostsPerOrbit = 4;
         private static readonly string[] FringeBodyDonors = ["vesta", "geist", "interamnia", "hygeia"];
-        private static readonly float[] FringeOrbitScales = [1.8f, 2.2f, 2.65f, 3.1f];
+        private const int FringeOrbitCount = 4;
+        private const float FringeOrbitalClearance = 18f;
+        private static readonly float[] FringeOrbitScales = new float[FringeOrbitCount];
+        private static double _fringeSlotPhaseSpacing;
+
+        // The region remains beyond Saturn. Compact the exterior solar rails
+        // and keep all 16 rocks in a co-moving frontier sector, rather than
+        // multiplying a distant orbit by 1.8 through 3.1.
+        private static double FringePhase(double saturnProgress, int slot)
+        {
+            double phase = saturnProgress + (slot - (OutpostsPerOrbit - 1) * .5d) * _fringeSlotPhaseSpacing;
+            return (phase % 1d + 1d) % 1d;
+        }
+
+        private static (float Min, float Max) FringeRingRadii(OrbitRing ring, SpacemapContainer container)
+        {
+            // Evaluate the native ellipse in its own world-root-local frame,
+            // including the Z component that GetMaxOrbitRadius omits.
+            var center = ring.transform.parent == null ? ring.transform.position :
+                ring.transform.position - container.WorldRoot.position;
+            float min = float.PositiveInfinity, max = 0f;
+            for (int i = 0; i < 256; i++)
+            {
+                float radius = (ring.Evaluate(i / 256f) - center).magnitude;
+                min = Mathf.Min(min, radius);
+                max = Mathf.Max(max, radius);
+            }
+            return (min, max);
+        }
+
+        private static float FringeRegionExtent(SpaceObject body, List<OrbitRing> rings,
+            SpacemapContainer container, HashSet<SpaceObject> visited)
+        {
+            if (!visited.Add(body)) return 0;
+            float extent = Mathf.Max(FringeRingRadii(body.OrbitRing, container).Max,
+                BodyMeshSpanAtFullScale(body) * .5f);
+            // Include native Saturn moons and their independently attached
+            // stations (including the 1.1.18 Titan approaches).
+            foreach (var rail in rings.Where(r => r._orbitalUsers != null &&
+                r.transform.parent == body.transform))
+            {
+                foreach (var satellite in rail._orbitalUsers.OfType<SpaceObject>())
+                {
+                    if (satellite == body || satellite.ID.StartsWith(FringeIdPrefix, StringComparison.Ordinal))
+                        continue;
+                    extent = Mathf.Max(extent, FringeRingRadii(rail, container).Max +
+                        FringeRegionExtent(satellite, rings, container, visited));
+                }
+            }
+            return extent;
+        }
 
         private sealed class FringeOutpost(string id, string rock, string station, string code, string faction,
             string template, string description)
@@ -256,6 +306,9 @@ namespace ImperiumOfMan
         [HarmonyPatch(typeof(SpaceObjects), nameof(SpaceObjects.FillWithContent))]
         private static class FringeStarmap
         {
+            // The regional station prefix runs first, so Saturn's existing
+            // installation envelope includes both native and modded bodies.
+            [HarmonyPriority(Priority.Last)]
             private static void Prefix(ref SpaceObject[] spaceObjects)
             {
                 if (Data.SpaceObjects.GetRecord(FringeOutposts[0].Body) == null ||
@@ -267,23 +320,43 @@ namespace ImperiumOfMan
                 var container = SingletonMonoBehaviour<SpacemapContainer>.Instance;
                 var asteroids = spaceObjects.Where(body => FringeBodyDonors.Contains(body.ID)).ToDictionary(body => body.ID);
                 var saturn = spaceObjects.First(body => body.ID == "saturn");
-                var sourceRing = saturn.OrbitRing;
-                // Mars is a known working native flight presentation; use its
-                // local orbital framing as a visual scale reference.
+                // Saturn.OrbitRing is the ship's close orbit, not Saturn's
+                // heliocentric motion rail. Select the native ring that owns
+                // Saturn's movement and clone its actual solar geometry.
                 var closeOrbitReference = spaceObjects.First(body => body.ID == "mars");
                 var bodies = new List<SpaceObject>(spaceObjects);
                 var groups = new List<SpaceObjectGroup>(container.SpaceObjectGroups);
                 var rings = new List<OrbitRing>(container.OrbitRings);
-                for (int orbit = 0; orbit < FringeOrbitScales.Length; orbit++)
+                var sourceRing = rings.SingleOrDefault(r => r._orbitalUsers != null &&
+                    r._orbitalUsers.Contains(saturn));
+                if (sourceRing == null || sourceRing == saturn.OrbitRing)
+                    throw new InvalidOperationException("Missing native Saturn solar motion rail");
+                var solar = FringeRingRadii(sourceRing, container);
+                if (solar.Min <= .001f || sourceRing.OrbitLengthInMeters <= .001f ||
+                    float.IsNaN(solar.Min) || float.IsInfinity(solar.Min))
+                    throw new InvalidOperationException("Invalid native Saturn solar ellipse");
+                float localRadius = closeOrbitReference.OrbitRing.GetMaxOrbitRadius() * .65f;
+                float pitch = localRadius * 2f + FringeOrbitalClearance;
+                float occupiedExtent = FringeRegionExtent(saturn, rings, container, new HashSet<SpaceObject>());
+                // A complete ship orbit must fit beyond the occupied Saturn
+                // envelope. Leave only one normal clearance, not a huge gap.
+                float firstOffset = occupiedExtent + localRadius + FringeOrbitalClearance;
+                _fringeSlotPhaseSpacing = pitch / sourceRing.OrbitLengthInMeters;
+                for (int orbit = 0; orbit < FringeOrbitCount; orbit++)
                 {
-                    float scale = FringeOrbitScales[orbit];
-                    var ring = Object.Instantiate(sourceRing, sourceRing.transform.parent);
-                    ring.name = "Fringe orbit " + (orbit + 1);
+                    float offset = firstOffset + orbit * pitch;
+                    float scale = 1f + offset / solar.Min;
+                    FringeOrbitScales[orbit] = scale;
+                    var ring = Object.Instantiate(sourceRing, sourceRing.transform.parent, false);
+                    ring.name = "Saturn outer fringe " + (orbit + 1);
                     var ellipse = ring.EllipseGenerator;
                     ellipse.SetScales(sourceRing.EllipseGenerator.XYScale * scale, sourceRing.EllipseGenerator.ZScale * scale);
                     ellipse.CalculateEllipse();
                     ring._orbitalUsers = [];
                     rings.Add(ring);
+                    Debug.Log("[IOM fringe] Compact Saturn belt " + (orbit + 1) +
+                        " / native solar min " + solar.Min + " / occupied Saturn envelope " + occupiedExtent +
+                        " / exterior offset " + offset + " / rail scale " + scale + " / slot pitch " + pitch);
 
                     for (int slot = 0; slot < OutpostsPerOrbit; slot++)
                     {
@@ -291,9 +364,13 @@ namespace ImperiumOfMan
                         var body = Object.Instantiate(asteroids[FringeBodyDonors[slot]], container.WorldRoot, false);
                         body.name = post.Rock;
                         body._id = post.Body;
-                        body._relativeSpeedTarget = null;
-                        body._normalizedOrbitSpeed = saturn.NormalizedSpeedPerSec / Math.Pow(scale, 1.5);
-                        body.Progress = (saturn.Progress + 0.11 + slot * 0.055 + orbit * 0.025) % 1.0;
+                        // A shared angular rate keeps the entire compact sector
+                        // beside Saturn throughout a campaign, not on the other
+                        // side of the Sun after a few weeks of simulation.
+                        body._relativeSpeedTarget = saturn;
+                        body._relativeSpeedCoef = 1d;
+                        body._normalizedOrbitSpeed = saturn.NormalizedSpeedPerSec;
+                        body.Progress = FringePhase(saturn.Progress, slot);
                         body._fullSizeScale *= 0.75f;
                         body._inactiveSizeScale *= 0.75f;
                         // The wide ring owns the body's solar-system movement.
@@ -315,6 +392,24 @@ namespace ImperiumOfMan
                 container._spaceObjects = bodies.ToArray();
                 spaceObjects = container.SpaceObjects;
             }
+
+            private static void Postfix(SpaceObject[] spaceObjects)
+            {
+                // Native FillWithContent has now restored saved phases. The
+                // old 1.1.18 phases were on a different orbital layout, so
+                // align only our frontier bodies before native ForceUpdate.
+                // Station IDs, player location, inventory and campaign state
+                // are untouched. Subsequent saves retain the same relative
+                // arrangement because the rocks share Saturn's angular rate.
+                if (_fringeSlotPhaseSpacing <= 0d) return;
+                var saturn = spaceObjects.FirstOrDefault(b => b.ID == "saturn");
+                if (saturn == null) return;
+                for (int i = 0; i < FringeOutposts.Length; i++)
+                {
+                    var body = spaceObjects.FirstOrDefault(b => b.ID == FringeOutposts[i].Body);
+                    if (body != null) body.Progress = FringePhase(saturn.Progress, i % OutpostsPerOrbit);
+                }
+            }
         }
 
         [HarmonyPatch(typeof(StarmapScreen), "OnEnable")]
@@ -330,7 +425,9 @@ namespace ImperiumOfMan
 
                 if (!____orbitUsers.Any(user => user.SpaceObjectId == FringeOutposts[0].Body))
                 {
-                    var nativeOrbit = ____orbitUsers.First(user => user.SpaceObjectId == "saturn")._ellipseGenerator;
+                    var saturnMarker = ____orbitUsers.First(user => user.SpaceObjectId == "saturn");
+                    var nativeOrbit = saturnMarker._ellipseGenerator;
+                    if (FringeOrbitScales.Any(scale => scale <= 1f)) return;
                     string donorId = FringeBodyDonors[0];
                     var donor = ____orbitUsers.First(user => user.SpaceObjectId == donorId);
                     var donorVisual = ____planetVisuals.First(visual => visual.SpaceObjectId == donorId);
@@ -338,7 +435,7 @@ namespace ImperiumOfMan
                     var visuals = new List<UIPlanetVisuals>(____planetVisuals);
                     for (int orbit = 0; orbit < FringeOrbitScales.Length; orbit++)
                     {
-                        var ellipse = new GameObject("Fringe map orbit " + (orbit + 1), typeof(RectTransform))
+                        var ellipse = new GameObject("Saturn outer fringe map orbit " + (orbit + 1), typeof(RectTransform))
                             .AddComponent<UIEllipseGenerator>();
                         ellipse.transform.SetParent(nativeOrbit.transform.parent, worldPositionStays: false);
                         ellipse.XScale = nativeOrbit.XScale * FringeOrbitScales[orbit];
@@ -349,7 +446,9 @@ namespace ImperiumOfMan
                         for (int slot = 0; slot < OutpostsPerOrbit; slot++)
                         {
                             FringeOutpost post = FringeOutposts[orbit * OutpostsPerOrbit + slot];
-                            var markerRoot = Object.Instantiate(donor.UserTransform, donor.UserTransform.parent);
+                            var markerRoot = Object.Instantiate(donor.UserTransform, saturnMarker.UserTransform.parent, false);
+                            markerRoot.anchorMin = saturnMarker.UserTransform.anchorMin;
+                            markerRoot.anchorMax = saturnMarker.UserTransform.anchorMax;
                             markerRoot.name = post.Rock + " marker";
                             markerRoot.localScale *= 0.75f;
                             var marker = markerRoot.GetComponent<UiOrbitUser>() ?? markerRoot.gameObject.AddComponent<UiOrbitUser>();
