@@ -1,6 +1,6 @@
 # Getting started
 
-Install a compatible package using [the package instructions](https://github.com/mrcalzon02/ImperiumOfMan/blob/main/package/README.md). The published GitHub release is [1.1.14 Overdrive](https://github.com/mrcalzon02/ImperiumOfMan/releases/tag/v1.1.14). The combined 1.1.15 build has passed native compilation and local installation and is now published on [Steam Workshop](https://steamcommunity.com/sharedfiles/filedetails/?id=3754620214). Headed gameplay verification remains outstanding. Back up saves and test previews in disposable campaigns.
+Install a compatible package using [the package instructions](https://github.com/mrcalzon02/ImperiumOfMan/blob/main/package/README.md). The published GitHub release is [1.1.14 Overdrive](https://github.com/mrcalzon02/ImperiumOfMan/releases/tag/v1.1.14). Version 1.1.18 is published on [Steam Workshop](https://steamcommunity.com/sharedfiles/filedetails/?id=3754620214) after passing native compilation, quest-menu selection, and four real orbital arrivals. Dungeon minimap and full campaign verification remain outstanding. Back up saves and test previews in disposable campaigns.
 
 Take contracts, earn standing, barter for equipment, learn physical recipe chips and manufacture gear. Research upgrades are independent of faction tech. Use the Crafting Map and Quest Tracker for current in-game availability. The Heresy arc is integrated into normal progression in the 1.1.15 source: complete Inner Writ quest 20 first. No preview switch is required. MCM is optional and changes balance rather than unlocks.
 

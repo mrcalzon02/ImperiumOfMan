@@ -37,7 +37,7 @@ Warhammer 40,000 fan overhaul for Quasimorph. This is the development-source ref
 
 ## Current update
 
-The **1.1.18.0 candidate** passed native compilation and the headed test: populated quest cards, changed quest inspector, 27 model bindings, eleven regional approaches and four native orbital arrivals. The Steam update has been requested; public availability requires the verified submission receipt. Dungeon minimap rendering and full campaign playthrough remain unverified. See [Recent changes](https://github.com/mrcalzon02/ImperiumOfMan/wiki/Recent-Changes) for exact scope and status.
+The **1.1.18.0 Steam release** passed native compilation and the headed test: populated quest cards, changed quest inspector, 27 model bindings, eleven regional approaches and four native orbital arrivals. The update was accepted by Steam and independently verified by remote Workshop metadata readback. Dungeon minimap rendering and full campaign playthrough remain unverified. See [Recent changes](https://github.com/mrcalzon02/ImperiumOfMan/wiki/Recent-Changes) for exact scope and status.
 
 ---
 [Home](https://github.com/mrcalzon02/ImperiumOfMan/wiki/Home) · Source: [development baseline](https://github.com/mrcalzon02/ImperiumOfMan/commit/8d05cf42e7d2fdf7d4fc53ad50298d176446a843) · [README.md](https://github.com/mrcalzon02/ImperiumOfMan/blob/8d05cf42e7d2fdf7d4fc53ad50298d176446a843/README.md) · [src/Plugin.Core.cs](https://github.com/mrcalzon02/ImperiumOfMan/blob/8d05cf42e7d2fdf7d4fc53ad50298d176446a843/src/Plugin.Core.cs)

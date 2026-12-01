@@ -57,7 +57,7 @@ The combined 1.1.15 build compiled, was installed locally with verified runtime 
 Real native arrival at Ashmouth and Slag Vigil was demonstrated with the unpublished 1.1.16 candidate. The textures bound, but the rocks were tiny or off camera. 1.1.17 separates each rock's large-scale rail from a distinct native close-orbit ring centered on that actual asteroid. Normal flight camera screenshots after native travel, not system-map markers or model contact sheets, are the required proof. The later 1.1.18 candidate passed the stricter native framing test.
 
 
-## Independent station approaches and lowered flight models (1.1.18 candidate)
+## Independent station approaches and lowered flight models (1.1.18 Steam release)
 
 The mod adds distinct, independently selectable approach bodies around Mars, Venus and Titan. Each has a regional motion rail beyond the native local orbital envelopes, an independent close ship orbit, and a textured station model lowered relative to the world anchor. The native camera uses consistent world-space coordinates for its automatic target; manual rotation remains available.
 
@@ -79,5 +79,5 @@ Select the named approach on the System Map and use normal travel. Existing nati
 
 The art uses existing textured model patterns rather than introducing new asset types. The height offset is 28% of model span below the body anchor in world Y. This is a visual change, not a change to the actual orbit coordinate or collision radius. The new approach rails change the available travel destinations and regional route lengths. 
 
-**Verification:** 1.1.17 completed real travel to both fringe asteroid locations and rendered quest cards; its models were still near the flight camera edge, and a test selected the already-selected quest because its numbered card caption differed from the unnumbered inspector title. 1.1.18 corrects these issues in source. Native build and headed acceptance passed. The actual station geometry was approximately 5.79 scene units below the body anchor at all four tested arrivals, with each model centered in the normal flight view. Steam publication has been requested, pending remote confirmation.
+**Verification:** 1.1.17 completed real travel to both fringe asteroid locations and rendered quest cards; its models were still near the flight camera edge, and a test selected the already-selected quest because its numbered card caption differed from the unnumbered inspector title. 1.1.18 corrects these issues in source. Native build and headed acceptance passed. The actual station geometry was approximately 5.79 scene units below the body anchor at all four tested arrivals, with each model centered in the normal flight view. The tested package has been published to Steam and the remote content change verified.
 
