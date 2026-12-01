@@ -32,17 +32,16 @@ namespace ImperiumOfMan
             AddScionArmor<BootsRecord>("boots", ScionBoots, "military_heavy_boots_1", "Scion Carapace Boots", 180, 2.05f, 155,
                 CreateResists(blunt: 8, pierce: 10, lacer: 7, fire: 4, poison: 2, shock: 3, beam: 6));
 
-            var pack = CloneItem<AmmoRecord>(HotShotPack, "battery_basic_ammo", ScionTier, 16);
+            var pack = CloneItem<AmmoRecord>(HotShotPack, "battery_basic_ammo", ScionTier, 16, HotShotPack);
             pack.Weight = 0.014f;
             pack.MaxStack = 18;
             pack.MinAmmoAmount = 3;
             pack.MaxAmmoAmount = 6;
             pack.ScatterMult = 0.8f;
-            ApplyEquipmentSprites(pack.ItemDesc, EquipmentFinish.ScionCarapace);
             RegisterItem("ammo", pack, "Hot-shot Power Pack",
                 "Compact BatteryCells ammunition with reduced scatter. Each stack holds up to 18 charges.");
 
-            var rifle = CloneItem<WeaponRecord>(HotShotLasgun, "sun_laser_assault_1", ScionTier, 460);
+            var rifle = CloneItem<WeaponRecord>(HotShotLasgun, "sun_laser_assault_1", ScionTier, 460, HotShotLasgun);
             rifle.Weight = 3.8f;
             rifle.Range = 6;
             rifle.MagazineCapacity = 9;
@@ -56,14 +55,12 @@ namespace ImperiumOfMan
             rifle.Traits = [];
             SetDamage(rifle, 27, 40);
             ApplyWeaponFinish(rifle, EquipmentFinish.ScionWeapon);
-            ApplyEquipmentSprites(rifle.ItemDesc, EquipmentFinish.ScionWeapon);
             RegisterItem("rangeweapons", rifle, "Hot-shot Lasgun",
                 "Scion beam rifle with single shots and three-charge bursts. Accepts all BatteryCells ammunition.");
 
-            var targeter = CloneItem<ImplantRecord>(ScionTargeter, "neural_scope", ScionTier, 475);
+            var targeter = CloneItem<ImplantRecord>(ScionTargeter, "neural_scope", ScionTier, 475, ScionTargeter);
             targeter.ImplicitBonusEffects = new() { ["ranged_accuracy"] = 0.10f, ["scatter_angle"] = -0.10f };
             targeter.ImplicitPenaltyEffects = new() { ["resist_shock"] = -8 };
-            ApplyEquipmentSprites(targeter.ItemDesc, EquipmentFinish.ScionCarapace);
             RegisterItem("implants", targeter, "Tempestus Targeter",
                 "A head implant that improves ranged accuracy and narrows scatter at the cost of shock protection.");
         }
@@ -71,14 +68,13 @@ namespace ImperiumOfMan
         private static void AddScionArmor<T>(string table, string id, string donor, string name, float price,
             float weight, int durability, List<DmgResist> resists) where T : ResistRecord, IArmorRecord
         {
-            var armor = CloneItem<T>(id, donor, ScionTier, price);
+            var armor = CloneItem<T>(id, donor, ScionTier, price, id);
             armor.ArmorClass = ArmorClass.HeavyArmor;
             armor.Weight = weight;
             armor.MaxDurability = durability;
             armor.ResistSheet = resists;
             armor.RepairItemIds = ["plastic", "armor_plates", "ceramite_plates"];
             ApplyArmorFinish(armor, EquipmentFinish.ScionCarapace);
-            ApplyEquipmentSprites(armor.ItemDesc, EquipmentFinish.ScionCarapace);
             RegisterItem(table, armor, name, "Heavy Tempestus carapace with laminated protection against beam fire.");
         }
 

@@ -50,7 +50,8 @@ namespace ImperiumOfMan
             foreach (var stock in stocks)
             {
                 AddMaterial(stock.Id, stock.Donor, stock.Name, stock.Description,
-                    stock.Price, tier.Level, category: ChaosFaction, retainNativeArtwork: true);
+                    stock.Price, tier.Level, category: ChaosFaction, maxIconSize: 24,
+                    retainNativeArtwork: !HasRegionalOccultArtwork(stock.Id));
                 RegionalOccultMaterials.Add(stock.Id);
                 OccultMaterialOutputs.Add(stock.Id);
                 RegisterOccultRecipe(stock.Id, rank, stock.Hours, stock.Batch, stock.Inputs);

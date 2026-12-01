@@ -1,4 +1,6 @@
 using System.Collections.Generic;
+using System.Reflection;
+using HarmonyLib;
 using MGSC;
 
 namespace ImperiumOfMan
@@ -143,6 +145,7 @@ namespace ImperiumOfMan
         {
             var body = (BodyTypeRecord)CloneRecordMethod.Invoke(Data.BodyTypes.GetRecord(bodyDonor), null);
             body.Id = id + "_body";
+            body.ActorId = RegisterDeployableWorldModel(id, body.ActorId, weapon);
             body.Health = health;
             body.BaseActionPoints = actions;
             // Native deployment equips the integral weapon in the bare-hands slot.
@@ -160,11 +163,30 @@ namespace ImperiumOfMan
             role.GrantedAugmentations = [];
             role.GrantedImplants = [];
 
-            var package = CloneItem<PlaceableDeviceRecord>(id, kitDonor, tier, price, id);
+            var package = CloneItem<PlaceableDeviceRecord>(id, kitDonor, tier, price, id + "_packed");
+            package.InventoryWidthSize = IsCompactMachine(id) ? 1 : 2;
             package.TargetObjectId = role.Id;
             package.Categories = [faction];
             package.Disassembly = [new(AutomataChassis, 1), new(LogicCore, 1)];
             RegisterItem("placeable_devices", package, title, description);
+        }
+
+        private static bool IsCompactMachine(string id) => id is ArcSentry or SurveyDrone or BorehandDroid or ConciergeDroid;
+
+        [HarmonyPatch(typeof(PickupItem), nameof(PickupItem.OnAfterLoad))]
+        private static class PackedMachineInventoryLoad
+        {
+            private static readonly PropertyInfo SavedWidth =
+                AccessTools.Property(typeof(BasePickupItem), nameof(BasePickupItem.InventoryWidthSize));
+
+            private static void Postfix(PickupItem __instance)
+            {
+                // Update old two-slot packages before their container rebuilds cell occupancy.
+                if (__instance.InventoryWidthSize == 2 && IsCompactMachine(__instance.Id))
+                {
+                    SavedWidth.SetValue(__instance, 1, null);
+                }
+            }
         }
 
         private static void AddDeployableVariantLine(string faction, string factory, string depot, int tier,

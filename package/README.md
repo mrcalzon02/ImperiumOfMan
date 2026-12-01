@@ -1,6 +1,10 @@
 # Runtime package
 
-## Current verified native test package — 1.1.11
+## Current release — 1.1.14
+
+Download the Overdrive package from GitHub or subscribe to Imperium Reforged on Steam. For a manual installation, use the four files in the ZIP's `ImperiumOfMan` folder together. [GitHub release](https://github.com/mrcalzon02/ImperiumOfMan/releases/tag/v1.1.14) · [Steam Workshop](https://steamcommunity.com/sharedfiles/filedetails/?id=3754620214)
+
+## Crafting map test package — 1.1.11
 
 [Published source b89e15990b42d8bc4911237d5d1502fe0c283d99](https://github.com/mrcalzon02/ImperiumOfMan/commit/b89e15990b42d8bc4911237d5d1502fe0c283d99), assembly **1.1.11.0**, includes native menu styling and compact button fixes, separated processing branches and clearer connections, recipe icons, seven new material artworks with 21 runtime sprites, and an Ingredient Tree built from registered game/mod recipes. Unknown quantities remain unknown.
 

@@ -62,7 +62,7 @@ namespace ImperiumOfMan
             RegisterSororitasWeapon(flamer, "Sororitas Flamer",
                 "Projects a short stream of fire that can ignite the floor. Uses standard Gas fuel.");
 
-            var ward = CloneItem<ConsumableRecord>(DevotionalWard, "pills_cryopentol", SororitasTier, 150);
+            var ward = CloneItem<ConsumableRecord>(DevotionalWard, "pills_cryopentol", SororitasTier, 150, DevotionalWard);
             ward.MaxUsage = 1;
             ward.MaxStack = 1;
             ward.Duration = 8;
@@ -70,31 +70,28 @@ namespace ImperiumOfMan
             ward.Buffs = new() { ["healEfficiency"] = 1f };
             ward.EffectChance = new();
             ward.EffectProgression = new();
-            ApplyEquipmentSprites(ward.ItemDesc, EquipmentFinish.SororitasArms);
             RegisterItem("consumables", ward, "Devotional Ward",
                 "A single-use devotional seal that improves the chance of successfully treating burns for eight turns.");
 
-            var reliquary = CloneItem<TrashRecord>(SororitasReliquary, "quest_fresco_data", SororitasTier, 999);
+            var reliquary = CloneItem<TrashRecord>(SororitasReliquary, "quest_fresco_data", SororitasTier, 999, SororitasReliquary);
             reliquary.Categories = [];
-            ApplyEquipmentSprites(reliquary.ItemDesc, EquipmentFinish.SororitasArms);
             RegisterItem("trash", reliquary, "Sororitas Reliquary", "A sealed reliquary to return to the Golden Throne.");
         }
 
         private static void AddSororitasArmor<T>(string table, string id, string donor, string name, float price,
             float weight, List<DmgResist> resists) where T : ResistRecord, IArmorRecord
         {
-            var armor = CloneItem<T>(id, donor, SororitasTier, price);
+            var armor = CloneItem<T>(id, donor, SororitasTier, price, id);
             armor.Weight = weight;
             armor.ResistSheet = resists;
             ApplyArmorFinish(armor, EquipmentFinish.SororitasPlate);
-            ApplyEquipmentSprites(armor.ItemDesc, EquipmentFinish.SororitasPlate);
             RegisterItem(table, armor, name, "Heat-shielded power armor issued to the Battle Sisters.");
         }
 
         private static void RegisterSororitasWeapon(WeaponRecord weapon, string name, string description)
         {
             ApplyWeaponFinish(weapon, EquipmentFinish.SororitasArms);
-            ApplyEquipmentSprites(weapon.ItemDesc, EquipmentFinish.SororitasArms);
+            ApplyItemArtwork(weapon.ItemDesc, weapon.Id);
             RegisterItem("rangeweapons", weapon, name, description);
         }
 

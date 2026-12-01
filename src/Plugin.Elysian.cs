@@ -31,7 +31,7 @@ namespace ImperiumOfMan
             AddDropArmor<BootsRecord>("boots", DropBoots, "military_light_boots_1", "Elysian Landing Boots",
                 100, 1.15f, 90, 5, 5);
 
-            var carbine = CloneItem<WeaponRecord>(DropCarbine, "laser_smg_1", ElysianTier, 235);
+            var carbine = CloneItem<WeaponRecord>(DropCarbine, "laser_smg_1", ElysianTier, 235, DropCarbine);
             carbine.Weight = 0.95f;
             carbine.MagazineCapacity = 11;
             carbine.Range = 5;
@@ -40,16 +40,14 @@ namespace ImperiumOfMan
             carbine.OverrideAmmo = [];
             SetDamage(carbine, 18, 26);
             ApplyWeaponFinish(carbine, EquipmentFinish.ElysianCarbine);
-            ApplyEquipmentSprites(carbine.ItemDesc, EquipmentFinish.ElysianCarbine);
             RegisterItem("rangeweapons", carbine, "Elysian Drop Lascarbine",
                 "A lightweight beam carbine with quick reloads. Uses Las Clips and other BatteryCells.");
 
-            var harness = CloneItem<BackpackRecord>(DropHarness, "small_backpack_1", ElysianTier, 120);
+            var harness = CloneItem<BackpackRecord>(DropHarness, "small_backpack_1", ElysianTier, 120, DropHarness);
             harness.Width = 4;
             harness.Height = 2;
             harness.Weight = 0.22f;
             harness.BackpackWeightMult = 0.3f;
-            ApplyEquipmentSprites(harness.ItemDesc, EquipmentFinish.ElysianCloth);
             RegisterItem("backpacks", harness, "Elysian Drop Harness",
                 "A compact flight harness with eight slots and reduced carried weight for its contents.");
         }
@@ -57,7 +55,7 @@ namespace ImperiumOfMan
         private static void AddDropArmor<T>(string table, string id, string donor, string name, float price,
             float weight, int durability, int blunt, int pierce) where T : ResistRecord, IArmorRecord
         {
-            var armor = CloneItem<T>(id, donor, ElysianTier, price);
+            var armor = CloneItem<T>(id, donor, ElysianTier, price, id);
             armor.ArmorClass = ArmorClass.LightArmor;
             armor.Weight = weight;
             armor.MaxDurability = durability;
@@ -66,7 +64,6 @@ namespace ImperiumOfMan
             armor.SetResist("blunt", blunt);
             armor.SetResist("pierce", pierce);
             ApplyArmorFinish(armor, EquipmentFinish.ElysianCloth);
-            ApplyEquipmentSprites(armor.ItemDesc, EquipmentFinish.ElysianCloth);
             RegisterItem(table, armor, name, "Lightweight Elysian flight kit for orbital infantry.");
         }
 
