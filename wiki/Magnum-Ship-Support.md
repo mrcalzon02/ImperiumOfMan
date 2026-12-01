@@ -22,5 +22,10 @@ Supply Pod delivers basic ammunition and glue. Mercenary Pod starts at one clone
 
 Supply Pod food: Field Rations → Extended Rations → Emergency Provisions. Medical: Field Medicine → Medical Stores → Trauma Supplies. Ammo: Ammunition Logistics → Specialized Ammunition → Heavy Ordnance → Chemical Ammunition. Ammo Load I–III unlock x2–x4 ammo loads independently of type; food and medical additions accumulate. The HUD drawer shows remaining uses. Confirm target; canceling does not spend a call.
 
+
+## Travel: Overdrive
+
+Separate from raid call-ins, the system map offers Overdrive travel speed and engine heat. Use the −/+ controls to choose ×1.0–×2.0 before departure. Faster travel generates heat; advance campaign time in the space view after arrival to cool the engine before departing again. Disable Overdrive in MCM Interface → Campaign tools and restart. See [System Map, Asteroids and Overdrive](https://github.com/mrcalzon02/ImperiumOfMan/wiki/System-Map-and-Overdrive).
+
 ---
 [Home](https://github.com/mrcalzon02/ImperiumOfMan/wiki/Home) · Source: [development baseline](https://github.com/mrcalzon02/ImperiumOfMan/commit/8d05cf42e7d2fdf7d4fc53ad50298d176446a843) · [src/Plugin.ShipSupport.cs](https://github.com/mrcalzon02/ImperiumOfMan/blob/8d05cf42e7d2fdf7d4fc53ad50298d176446a843/src/Plugin.ShipSupport.cs) · [src/Plugin.SupplyPodResearch.cs](https://github.com/mrcalzon02/ImperiumOfMan/blob/8d05cf42e7d2fdf7d4fc53ad50298d176446a843/src/Plugin.SupplyPodResearch.cs) · [diagnostics/MercenaryPodCapacity.md](https://github.com/mrcalzon02/ImperiumOfMan/blob/8d05cf42e7d2fdf7d4fc53ad50298d176446a843/diagnostics/MercenaryPodCapacity.md) · [src/Plugin.ShipSupportDrawer.cs](https://github.com/mrcalzon02/ImperiumOfMan/blob/8d05cf42e7d2fdf7d4fc53ad50298d176446a843/src/Plugin.ShipSupportDrawer.cs)

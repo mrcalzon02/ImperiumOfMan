@@ -9,3 +9,8 @@ The adapter uses the principal native body renderer, fits to native bounds, clon
 Source regeneration: `node tools/station-art/build-world-map-kit.cjs .`. The source emits the nine meshes, texture files, and an offline contact-sheet render. See `world-map-geometry-receipt.json` for geometry checks. No new location-card artwork was introduced.
 
 Native compile and headed rendering verification are required. The exact resource commit is cb1948dfa6b120b904a96a8b4a12f8fe08cc7acc. Confirm mesh orientation, shader compatibility, bounds and visibility at both zoom levels, each native selection and station travel, then save/reload and inspect vanilla donor asteroids. Offline render is not an in-game screenshot.
+
+
+## 1.1.15 candidate status
+
+The combined 1.1.15 source compiled against installed native references with zero warnings/errors and was installed locally with verified runtime file hashes. Actual in-game asteroid and orbital-model screenshot verification remains outstanding; do not confuse the offline contact sheet with the game renderer.

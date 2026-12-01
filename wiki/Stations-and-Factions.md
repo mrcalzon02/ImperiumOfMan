@@ -77,5 +77,10 @@ Faction communications use a green phosphor CRT transmission of the same eye. Th
 
 
 
+
+## Textured map models and orbital placement
+
+Neith is listed in Venus orbit, not Saturn. Nine textured 3D model patterns are assigned to the 16 fringe asteroid bodies and three orbital visual attachments: Broadsword, Black Meridian and Havoc. Foundry Primaris stays on the Mars surface. These are world-map visuals, not new travel nodes or changes to station ownership. See [System Map, Asteroids and Overdrive](https://github.com/mrcalzon02/ImperiumOfMan/wiki/System-Map-and-Overdrive) for the complete assignment table and asset review.
+
 ---
 [Home](https://github.com/mrcalzon02/ImperiumOfMan/wiki/Home) · Source: [development baseline](https://github.com/mrcalzon02/ImperiumOfMan/commit/8d05cf42e7d2fdf7d4fc53ad50298d176446a843) · [src/Plugin.Stations.cs](https://github.com/mrcalzon02/ImperiumOfMan/blob/8d05cf42e7d2fdf7d4fc53ad50298d176446a843/src/Plugin.Stations.cs) · [src/Plugin.ChaosFaction.cs](https://github.com/mrcalzon02/ImperiumOfMan/blob/8d05cf42e7d2fdf7d4fc53ad50298d176446a843/src/Plugin.ChaosFaction.cs) · [src/Plugin.ImperialCapitals.cs](https://github.com/mrcalzon02/ImperiumOfMan/blob/8d05cf42e7d2fdf7d4fc53ad50298d176446a843/src/Plugin.ImperialCapitals.cs)

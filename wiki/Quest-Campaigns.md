@@ -91,5 +91,12 @@ Each asteroid has one station, a map entry, and a native orbital interior chosen
 [Quest records and dialogue](https://github.com/mrcalzon02/ImperiumOfMan/blob/8d05cf42e7d2fdf7d4fc53ad50298d176446a843/src/Plugin.CampaignQuests.cs) · [Native campaign integration](https://github.com/mrcalzon02/ImperiumOfMan/blob/8d05cf42e7d2fdf7d4fc53ad50298d176446a843/src/Plugin.FactionCampaigns.cs) · [Fringe outpost and garrison records](https://github.com/mrcalzon02/ImperiumOfMan/blob/8d05cf42e7d2fdf7d4fc53ad50298d176446a843/src/Plugin.FringeOutposts.cs)
 
 
+
+## Continuing after the Inner Writ
+
+After successful completion of the twentieth Imperial quest, the Magnum faces a new ten-quest arc, [The Writ of Heresy](https://github.com/mrcalzon02/ImperiumOfMan/wiki/Heresy-Campaign-Preview). Quests 21–30 use 3–7 combat decks and endgame native difficulty. They do not require re-researching early tech; tier is an enemy equipment/roster classification. Only living successful extraction advances the arc. Actual fresh generation and complete playthrough remain unverified.
+
+For the Starless March, the 16 fringe asteroids have assigned textured body meshes in the 1.1.15 candidate; native station selection and orbit logic remain unchanged. See [System Map, Asteroids and Overdrive](https://github.com/mrcalzon02/ImperiumOfMan/wiki/System-Map-and-Overdrive).
+
 ---
 [Home](https://github.com/mrcalzon02/ImperiumOfMan/wiki/Home) · Source: [development baseline](https://github.com/mrcalzon02/ImperiumOfMan/commit/8d05cf42e7d2fdf7d4fc53ad50298d176446a843) · [src/Plugin.FactionCampaigns.cs](https://github.com/mrcalzon02/ImperiumOfMan/blob/8d05cf42e7d2fdf7d4fc53ad50298d176446a843/src/Plugin.FactionCampaigns.cs) · [src/Plugin.CampaignQuests.cs](https://github.com/mrcalzon02/ImperiumOfMan/blob/8d05cf42e7d2fdf7d4fc53ad50298d176446a843/src/Plugin.CampaignQuests.cs)

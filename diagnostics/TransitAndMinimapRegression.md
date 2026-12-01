@@ -18,3 +18,7 @@ Reports: transit slows with mod installed; minimap absent at an Imperial locatio
 4. Examine the current native minimap creation and color selection API before implementing a rendering-specific patch. Do not reveal unexplored tiles or replace native map behavior.
 
 Status: source repairs only; native compile, measured transit and headed minimap confirmation outstanding.
+
+## 1.1.15 native renderer correction
+
+The installed native API audit confirmed that FogOfWar.RefreshMinimap looks up a world tile index in a separate minimap tileset and dereferences Tile.sprite without checking for a missing tile. Plugin.MinimapCompatibility.cs replaces only the five matching icon lookups with a guarded same-category resolver; a valid native icon is used where the index is out of range. No fog or world-cell state is changed. The combined candidate compiled with zero errors/warnings and its four runtime files were verified on the local test install. Headed Imperial/Chaos/native control testing and transit timing remain outstanding.

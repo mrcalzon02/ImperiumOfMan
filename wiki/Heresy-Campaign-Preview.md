@@ -1,6 +1,6 @@
 # The Writ of Heresy — Imperial quests 21–30
 
-**Development integration:** normal source registration no longer requires a preview marker. The arc begins only after actual Inner Writ completion and successful generation of quest 21. This source change is not a claim of a tested or published Steam build. Ten quests pit the Magnum against the Imperium; enemy equipment tier does not downgrade the player's tech or mission difficulty.
+**Integrated in the 1.1.15 candidate:** normal source registration no longer requires a preview marker. The arc begins only after actual Inner Writ completion and successful generation of quest 21. The combined candidate passed native compilation and local installation; its full gameplay sequence and Steam publication remain unconfirmed. Ten quests pit the Magnum against the Imperium; enemy equipment tier does not downgrade the player's tech or mission difficulty.
 
 | Mission | Station | Force tier | Combat decks | Issuer | Objective |
 |---|---|---|---:|---|---|
@@ -36,6 +36,11 @@ These are provisional normal-preset generation targets, not measured physical sp
 
 Authored deck counts are fixed at 3, 3, 4, 4, 5, 5, 6, 6, 7, 7. Native arrivals are additional noncombat locations where applicable; native lifts, sabotage rooms, escort bunkers and objective placement remain in use. The optional quest tracker displays the combat-deck count. Imperial field facilities use existing native-compatible placements on eligible intermediate decks. Previously generated preview raids are not rewritten. Exact headed generation and successful extraction of all ten quests are still outstanding.
 
+
+
+## Playing the continuation
+
+Finish the normal Inner Writ chain and extract alive. The next offer uses the real native progression rather than a preview marker or a fabricated tech reset. A failed extraction, including a victory that ends in the mercenary's death, does not advance the story. Use the quest tracker to inspect the new offer and combat deck count. The investigation follows the accusation through ten stations, ending at Titan; final briefing/debriefing revelations are intentionally not spoiled here. Field workbenches, kitchens and supported processing machines are requested on eligible service decks; they are not guaranteed safe rooms or free supplies. See [Rooms and Configuration](https://github.com/mrcalzon02/ImperiumOfMan/wiki/Rooms-and-Configuration).
 
 ---
 [Home](https://github.com/mrcalzon02/ImperiumOfMan/wiki/Home) · Source: [development baseline](https://github.com/mrcalzon02/ImperiumOfMan/commit/8d05cf42e7d2fdf7d4fc53ad50298d176446a843) · [src/HeresyCampaign.cs](https://github.com/mrcalzon02/ImperiumOfMan/blob/8d05cf42e7d2fdf7d4fc53ad50298d176446a843/src/HeresyCampaign.cs) · [src/Plugin.HeresyCampaign.cs](https://github.com/mrcalzon02/ImperiumOfMan/blob/8d05cf42e7d2fdf7d4fc53ad50298d176446a843/src/Plugin.HeresyCampaign.cs)

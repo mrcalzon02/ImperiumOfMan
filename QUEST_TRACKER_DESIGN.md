@@ -82,3 +82,8 @@ The adapter adds distinct entry and resolution nodes for finite native strategie
 ## Quest-only presentation
 
 The player-facing graph now displays quests, not native implementation markers. A uniquely associated one-mission quest is merged into its real story card; a compound or noncombat quest is represented once. No separate Enter/Resolve cards. Unlock requirements and completion objectives are separated in the inspector. Start offers are distinguished from completion offers; a mission that completes the quest never gets a misleading reverse dependency from it. Earlier NativeStrategyKey entry/resolve references remain aliases, and NativeQuestKey is the preferred public key. The native CorpBadReputationCheck predicate was reviewed in run 46325380482 and is now evaluated exactly. Story mission item-list declarations remain unknown as live gates because the reviewed StorySystem export did not expose their blocking predicate. Source increment still requires compilation and headed acceptance.
+
+
+## 1.1.15 ordinary module access correction
+
+The tracker now observes the native SpaceshipScreen module-window lifecycle and retains the upgrade-tree hook as fallback. The inset right-side button uses a readable horizontal caption; it is shown only in eligible ship windows and not over unrelated native dialogs. The default-on setting remains. Combined native compile and pure API checks passed; headed UI verification remains outstanding.

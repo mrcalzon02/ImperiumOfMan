@@ -23,5 +23,12 @@ Run native compilation and pure scheduling diagnostics. Inspect native workstati
 ## Optional Mod Configuration Menu
 Use the Drops, Weapons, Armor, Items, Recipes, Rooms and Interface pages to adjust rates, stats, costs, quantities, room palettes and the optional Quest Tracker. Save and restart. Changes do not grant recipes or bypass tech or story requirements. The mod works without MCM.
 
+
+## Native minimap compatibility (1.1.15)
+
+The dungeon minimap uses a smaller native icon tileset than our custom floor and conveyor art. The repair guards the native tile lookup and supplies a valid icon of the same surface category when a custom variant is out of range. It does not modify the world geometry, map cell data, visibility or exploration, and keeps native fog, doors, item/objective and elevator rendering. Native map input remains available when the support drawer is idle. The correction compiled successfully; Imperial, Chaos, native control and saved-floor tests remain outstanding. [Source](https://github.com/mrcalzon02/ImperiumOfMan/blob/f3fd9642031379951f5b2fc0f563371f1a4db5c3/src/Plugin.MinimapCompatibility.cs).
+
+Ordinary fresh Imperial/Chaos raids use the actual location owner's clean/corrupted palette rather than the sponsor. Heresy raids have their own authored Imperial treatment; previously generated floors retain their persisted palette.
+
 ---
 [Home](https://github.com/mrcalzon02/ImperiumOfMan/wiki/Home) · Source: [development baseline](https://github.com/mrcalzon02/ImperiumOfMan/commit/8d05cf42e7d2fdf7d4fc53ad50298d176446a843) · [docs/IMPERIUM_MCM_SETTINGS.md](https://github.com/mrcalzon02/ImperiumOfMan/blob/8d05cf42e7d2fdf7d4fc53ad50298d176446a843/docs/IMPERIUM_MCM_SETTINGS.md) · [docs/IMPERIAL_FIELD_FACILITIES.md](https://github.com/mrcalzon02/ImperiumOfMan/blob/8d05cf42e7d2fdf7d4fc53ad50298d176446a843/docs/IMPERIAL_FIELD_FACILITIES.md) · [src/Plugin.ImperialSettings.cs](https://github.com/mrcalzon02/ImperiumOfMan/blob/8d05cf42e7d2fdf7d4fc53ad50298d176446a843/src/Plugin.ImperialSettings.cs)

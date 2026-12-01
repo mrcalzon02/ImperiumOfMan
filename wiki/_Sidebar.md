@@ -8,6 +8,8 @@
 - [Utilities and Ammunition](https://github.com/mrcalzon02/ImperiumOfMan/wiki/Utilities-and-Ammunition)
 - [Chaos Enemies and Pacts](https://github.com/mrcalzon02/ImperiumOfMan/wiki/Chaos-Enemies-and-Pacts)
 - [Stations and Factions](https://github.com/mrcalzon02/ImperiumOfMan/wiki/Stations-and-Factions)
+- [System Map, Asteroids and Overdrive](https://github.com/mrcalzon02/ImperiumOfMan/wiki/System-Map-and-Overdrive)
+- [Release Status and Recent Changes](https://github.com/mrcalzon02/ImperiumOfMan/wiki/Recent-Changes)
 - [Crafting and Economy](https://github.com/mrcalzon02/ImperiumOfMan/wiki/Crafting-and-Economy)
 - [Manufacturers and Freight](https://github.com/mrcalzon02/ImperiumOfMan/wiki/Manufacturers-and-Freight)
 - [Cybernetics](https://github.com/mrcalzon02/ImperiumOfMan/wiki/Cybernetics)
