@@ -143,6 +143,26 @@ namespace ImperiumOfMan
             public void OnPointerExit(PointerEventData e) => Exit?.Invoke();
         }
 
+        // A viewport-sized graph root avoids ScrollRect's giant-content bounds
+        // and clipping failure. Layout coordinates are projected into this
+        // bounded root; the existing graph topology and node clicks are retained.
+        private sealed class QuestGraphPan : MonoBehaviour, IBeginDragHandler, IDragHandler, IEndDragHandler, IScrollHandler
+        {
+            internal Action<Vector2> Move;
+            internal Action<float> Zoom;
+            internal Func<float> CanvasScale;
+            public void OnBeginDrag(PointerEventData e) { }
+            public void OnEndDrag(PointerEventData e) { }
+            public void OnDrag(PointerEventData e)
+                => Move?.Invoke(e.delta / Mathf.Max(.01f, CanvasScale?.Invoke() ?? 1f));
+            public void OnScroll(PointerEventData e)
+            {
+                if (Input.GetKey(KeyCode.LeftControl) || Input.GetKey(KeyCode.RightControl))
+                    Zoom?.Invoke(Mathf.Pow(1.15f, e.scrollDelta.y));
+                else Move?.Invoke(new Vector2(-e.scrollDelta.x, -e.scrollDelta.y) * 42f);
+            }
+        }
+
         private sealed class QuestTrackerWindow : MonoBehaviour
         {
             private const int PageSize = 120;
@@ -153,7 +173,15 @@ namespace ImperiumOfMan
             internal bool Expanded => _expanded;
             private bool _expanded;
             private RectTransform _panel, _tab, _graphContent, _graphView, _detailContent;
-            private ScrollRect _graphScroll, _detailScroll;
+            private ScrollRect _detailScroll;
+            private sealed class GraphItem
+            {
+                internal RectTransform Rect;
+                internal Vector2 Position;
+                internal float Radius;
+            }
+            private readonly List<GraphItem> _graphItems = new();
+            private Vector2 _graphPan, _graphExtent = new Vector2(400, 180);
             private TextMeshProUGUI _count, _hover, _factionLabel, _statusLabel, _detail;
             private TMP_InputField _search;
             private IReadOnlyList<QuestTrackerEntry> _catalog = Array.Empty<QuestTrackerEntry>();
@@ -207,7 +235,17 @@ namespace ImperiumOfMan
                 _hover.rectTransform.offsetMax = new Vector2(-12, 34);
                 var graph = Make(_panel, "Graph", new Vector2(0, 0), new Vector2(.72f, 1));
                 graph.offsetMin = new Vector2(10, 41); graph.offsetMax = new Vector2(-5, -85);
-                _graphScroll = Scroll(graph, true, true, out _graphView, out _graphContent);
+                Paint(graph, Recess); Outline(graph, Border);
+                _graphView = Stretch(graph, "Graph viewport", 3, 3, 3, 3);
+                _graphView.gameObject.AddComponent<RectMask2D>();
+                Paint(_graphView, new Color(0, 0, 0, .001f));
+                _graphContent = Stretch(_graphView, "Quest graph content", 0, 0, 0, 0);
+                _graphContent.pivot = new Vector2(0, 1);
+                _graphContent.offsetMin = _graphContent.offsetMax = Vector2.zero;
+                var pan = _graphView.gameObject.AddComponent<QuestGraphPan>();
+                pan.Move = delta => { _graphPan += new Vector2(-delta.x, delta.y); ApplyGraphViewport(); };
+                pan.Zoom = Zoom;
+                pan.CanvasScale = () => GetComponent<Canvas>().scaleFactor;
                 var detail = Make(_panel, "Inspector", new Vector2(.72f, 0), new Vector2(1, 1));
                 detail.offsetMin = new Vector2(2, 41); detail.offsetMax = new Vector2(-10, -85);
                 _detailScroll = Scroll(detail, false, true, out _, out _detailContent);
@@ -274,7 +312,11 @@ namespace ImperiumOfMan
             {
                 if (Owner == null || !Owner.gameObject.activeInHierarchy || !QuestTrackerEnabled)
                 { RemoveQuestTracker(); return; }
-                if (_screenWidth != Screen.width || _screenHeight != Screen.height) Scale();
+                if (_screenWidth != Screen.width || _screenHeight != Screen.height)
+                {
+                    Scale();
+                    if (_expanded) { Canvas.ForceUpdateCanvases(); ApplyGraphViewport(); }
+                }
                 bool visible = QuestTrackerContextVisible();
                 if (!visible && _expanded) Close();
                 bool showTab = visible && !_expanded;
@@ -344,7 +386,8 @@ namespace ImperiumOfMan
             private void Draw(bool preserve)
             {
                 if (!_expanded) return;
-                var previous = _graphScroll.normalizedPosition;
+                if (!preserve) _graphPan = Vector2.zero;
+                _graphItems.Clear();
                 string filter = _factions[Math.Min(_factionIndex, _factions.Length - 1)];
                 string search = _search.text ?? "";
                 var all = _catalog.Where(q => (filter.Length == 0 || q.Definition.FactionId == filter) &&
@@ -364,8 +407,9 @@ namespace ImperiumOfMan
                 var page = all.Skip(_page * PageSize).Take(PageSize).ToArray();
                 if (page.Length == 0)
                 {
-                    _graphContent.sizeDelta = new Vector2(400, 180);
+                    _graphExtent = new Vector2(400, 180);
                     Text(At(_graphContent, "Empty", 12, 12, 350, 40), "No quests match this filter.", 16, TextColor);
+                    CaptureGraphItems();
                     ShowDetails(null); return;
                 }
                 var byKey = page.ToDictionary(q => q.Key, StringComparer.Ordinal);
@@ -409,7 +453,7 @@ namespace ImperiumOfMan
                 }
                 var layout = CraftingGraphLayout.Arrange(nodes, edges, nodes[0].Key, new CraftingGraphLayout.Point(0, 0));
                 float left = layout.Bounds.Left, top = layout.Bounds.Top;
-                _graphContent.sizeDelta = new Vector2(Math.Max(400, layout.Bounds.Width + 52), Math.Max(180, layout.Bounds.Height + 52));
+                _graphExtent = new Vector2(Math.Max(400, layout.Bounds.Width + 52), Math.Max(180, layout.Bounds.Height + 52));
                 Vector2 Point(float x, float y) => new Vector2(x - left + 26, top - y + 26);
                 foreach (var band in layout.Bands)
                 {
@@ -428,18 +472,56 @@ namespace ImperiumOfMan
                     var q = byKey[node.Key]; var at = Point(node.Bounds.Left, node.Bounds.Top);
                     Node(At(_graphContent, q.Key, at.x, at.y, node.Width, node.Height), q);
                 }
-                _graphContent.localScale = new Vector3(_zoom, _zoom, 1);
-                Canvas.ForceUpdateCanvases();
-                _graphScroll.normalizedPosition = preserve ? previous : new Vector2(0, 1);
+                CaptureGraphItems();
                 var selected = _catalog.FirstOrDefault(q => q.Key == _selected) ?? page.FirstOrDefault(q =>
                     q.State.Status == QuestDisplayStatus.Available || q.State.Status == QuestDisplayStatus.Active) ?? page[0];
                 ShowDetails(selected);
             }
 
+            private void CaptureGraphItems()
+            {
+                foreach (Transform child in _graphContent)
+                {
+                    if (!child.gameObject.activeSelf || child is not RectTransform rect) continue;
+                    _graphItems.Add(new GraphItem
+                    {
+                        Rect = rect, Position = rect.anchoredPosition,
+                        Radius = rect.sizeDelta.magnitude
+                    });
+                }
+                Canvas.ForceUpdateCanvases();
+                ApplyGraphViewport();
+                Debug.Log("[Cvar_ImperiumOfMan] Quest graph placed " + _graphItems.Count +
+                    " elements in viewport " + _graphView.rect.size + " with extent " + _graphExtent);
+            }
+
+            private void ApplyGraphViewport()
+            {
+                if (_graphView == null || _graphContent == null) return;
+                var view = _graphView.rect.size;
+                if (view.x <= 1 || view.y <= 1) return;
+                _graphPan.x = Mathf.Clamp(_graphPan.x, 0, Mathf.Max(0, _graphExtent.x * _zoom - view.x));
+                _graphPan.y = Mathf.Clamp(_graphPan.y, 0, Mathf.Max(0, _graphExtent.y * _zoom - view.y));
+                foreach (var item in _graphItems)
+                {
+                    if (item.Rect == null) continue;
+                    var p = item.Position * _zoom + new Vector2(-_graphPan.x, _graphPan.y);
+                    float margin = item.Radius * _zoom + 8;
+                    bool nearby = p.x >= -margin && p.x <= view.x + margin &&
+                        -p.y >= -margin && -p.y <= view.y + margin;
+                    item.Rect.anchoredPosition = p;
+                    item.Rect.localScale = new Vector3(_zoom, _zoom, 1);
+                    if (item.Rect.gameObject.activeSelf != nearby) item.Rect.gameObject.SetActive(nearby);
+                }
+            }
+
             private void Zoom(float multiplier)
             {
+                float old = _zoom;
                 _zoom = Mathf.Clamp(_zoom * multiplier, .3f, 2f);
-                _graphContent.localScale = new Vector3(_zoom, _zoom, 1);
+                var center = _graphView.rect.size * .5f;
+                _graphPan = (_graphPan + center) * (_zoom / old) - center;
+                ApplyGraphViewport();
             }
 
             private void Node(RectTransform rect, QuestTrackerEntry entry)

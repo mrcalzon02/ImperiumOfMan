@@ -84,6 +84,9 @@ namespace ImperiumOfMan
                 texture.filterMode = FilterMode.Trilinear;
                 texture.anisoLevel = 2;
                 texture.Apply(true, true);
+                // LoadImage may change the native texture name. The applied atlas
+                // must retain a stable identity for the runtime material audit.
+                texture.name = id + "_atlas";
                 var asset = new StationWorldAsset
                 {
                     Points = points, UV = uv, Triangles = triangles, Bounds = bounds, Texture = texture
@@ -110,7 +113,8 @@ namespace ImperiumOfMan
                     f.GetComponent<MeshRenderer>().sharedMaterial != null &&
                     f.GetComponentInParent<StationWorldArtPart>() == null &&
                     MaxSpan(f.sharedMesh.bounds) > 0.0001f)
-                .OrderByDescending(f => MaxSpan(f.sharedMesh.bounds) *
+                .OrderByDescending(f => f.gameObject.activeInHierarchy && f.GetComponent<MeshRenderer>().enabled)
+                .ThenByDescending(f => MaxSpan(f.sharedMesh.bounds) *
                     Mathf.Max(Mathf.Abs(f.transform.lossyScale.x),
                         Mathf.Max(Mathf.Abs(f.transform.lossyScale.y), Mathf.Abs(f.transform.lossyScale.z))))
                 .FirstOrDefault();
@@ -118,46 +122,47 @@ namespace ImperiumOfMan
 
         private static Material MakeStationWorldMaterial(Material donor, StationWorldAsset asset, string id)
         {
-            // Keep the game's native rendering pipeline, lighting and layer settings.
-            // Bind the new atlas to recognized base-color slots, reset texture tiling,
-            // and leave every unrelated donor asset unmodified.
-            var result = new Material(donor) { name = id + "_world_material" };
-            try
+            // Planet shaders can ignore a generic texture assignment or interpret
+            // the atlas as a spherical surface. Use an opaque, UV-mapped shader
+            // from the running game's render pipeline, not a cloned planet shader.
+            foreach (string shaderName in new[]
             {
-                result.mainTexture = asset.Texture;
-                bool bound = result.mainTexture == asset.Texture;
-                foreach (string property in new[] { "_MainTex", "_BaseMap", "_BaseColorMap", "_AlbedoTex", "_Albedo" })
+                "Universal Render Pipeline/Lit",
+                "Universal Render Pipeline/Simple Lit",
+                "Universal Render Pipeline/Unlit",
+                "Unlit/Texture"
+            })
+            {
+                var shader = Shader.Find(shaderName);
+                if (shader == null || !shader.isSupported) continue;
+                var result = new Material(shader) { name = id + "_world_material" };
+                try
                 {
-                    // _Albedo is a color on some native shaders; do not set a texture on a color property.
-                    if (property == "_Albedo") continue;
-                    if (!result.HasProperty(property)) continue;
+                    string property = result.HasProperty("_BaseMap") ? "_BaseMap" :
+                        result.HasProperty("_MainTex") ? "_MainTex" : null;
+                    if (property == null) continue;
                     result.SetTexture(property, asset.Texture);
                     result.SetTextureScale(property, Vector2.one);
                     result.SetTextureOffset(property, Vector2.zero);
-                    bound = true;
+                    result.mainTexture = asset.Texture;
+                    if (result.HasProperty("_BaseColor")) result.SetColor("_BaseColor", Color.white);
+                    if (result.HasProperty("_Color")) result.SetColor("_Color", Color.white);
+                    if (result.HasProperty("_Metallic")) result.SetFloat("_Metallic", 0.12f);
+                    if (result.HasProperty("_Smoothness")) result.SetFloat("_Smoothness", 0.18f);
+                    if (result.GetTexture(property) != asset.Texture || result.mainTexture != asset.Texture)
+                        continue;
+                    Debug.Log("[IOM station art] Bound UV atlas: " + id + " / " + shader.name +
+                        " / " + property + " / " + asset.Texture.name);
+                    var accepted = result;
+                    result = null;
+                    return accepted;
                 }
-                if (!bound)
+                finally
                 {
-                    var shader = Shader.Find("Universal Render Pipeline/Lit");
-                    if (shader == null || !shader.isSupported)
-                        throw new InvalidOperationException("No supported textured map shader: " + donor.shader.name);
-                    result.shader = shader;
-                    result.SetTexture("_BaseMap", asset.Texture);
-                    result.SetTextureScale("_BaseMap", Vector2.one);
-                    result.SetTextureOffset("_BaseMap", Vector2.zero);
+                    if (result != null) Object.Destroy(result);
                 }
-                if (result.HasProperty("_BaseColor")) result.SetColor("_BaseColor", Color.white);
-                if (result.HasProperty("_Color")) result.SetColor("_Color", Color.white);
-                if (result.HasProperty("_Albedo")) result.SetColor("_Albedo", Color.white);
-                if (result.HasProperty("_Metallic")) result.SetFloat("_Metallic", 0.12f);
-                if (result.HasProperty("_Smoothness")) result.SetFloat("_Smoothness", 0.18f);
-                return result;
             }
-            catch
-            {
-                Object.Destroy(result);
-                throw;
-            }
+            throw new InvalidOperationException("No supported UV-mapped station shader; donor " + donor.shader.name);
         }
 
         private static Mesh CreateStationWorldMesh(StationWorldAsset asset, float size, Vector3 center, string id)
