@@ -2,7 +2,7 @@
 
 Warhammer 40,000 fan overhaul for Quasimorph. This is the development-source reference, not a claim that every feature is in the published Steam package. Actual availability depends on tech, standing, learned patterns, installed game records and configuration.
 
-27 Imperial weapons · 53 Imperial armor pieces · 10 Chaos weapons · 40 Chaos armor pieces · 40 faction quests · 10 Heresy quests (integrated into normal progression in the 1.1.15 candidate).
+27 Imperial weapons · 53 Imperial armor pieces · 10 Chaos weapons · 40 Chaos armor pieces · 40 faction quests · 10 Heresy quests (integrated into normal progression).
 
 ## Contents
 - [Overall Balance Evaluation](https://github.com/mrcalzon02/ImperiumOfMan/wiki/Balance-Evaluation)
@@ -37,7 +37,7 @@ Warhammer 40,000 fan overhaul for Quasimorph. This is the development-source ref
 
 ## Current update
 
-The **1.1.15.0 Steam release** compiles against the installed native game with zero errors/warnings and has a verified local test installation. It includes the quest-menu entry correction and native minimap rendering compatibility. The ten Heresy quests, field facilities, textured station models and Overdrive are included in this source. Workshop publication is verified; headed gameplay and visual acceptance remain outstanding. See [Recent changes](https://github.com/mrcalzon02/ImperiumOfMan/wiki/Recent-Changes) for exact scope and status.
+The **1.1.18.0 candidate** passed native compilation and the headed test: populated quest cards, changed quest inspector, 27 model bindings, eleven regional approaches and four native orbital arrivals. The Steam update has been requested; public availability requires the verified submission receipt. Dungeon minimap rendering and full campaign playthrough remain unverified. See [Recent changes](https://github.com/mrcalzon02/ImperiumOfMan/wiki/Recent-Changes) for exact scope and status.
 
 ---
 [Home](https://github.com/mrcalzon02/ImperiumOfMan/wiki/Home) · Source: [development baseline](https://github.com/mrcalzon02/ImperiumOfMan/commit/8d05cf42e7d2fdf7d4fc53ad50298d176446a843) · [README.md](https://github.com/mrcalzon02/ImperiumOfMan/blob/8d05cf42e7d2fdf7d4fc53ad50298d176446a843/README.md) · [src/Plugin.Core.cs](https://github.com/mrcalzon02/ImperiumOfMan/blob/8d05cf42e7d2fdf7d4fc53ad50298d176446a843/src/Plugin.Core.cs)

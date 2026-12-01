@@ -31,7 +31,7 @@ Nine original 3D geometries were preserved and assigned new 512 × 256 texture a
 | Outermost belt | Hound's Rest Kennels | Habitation Enclave |
 | Outermost belt | Ebon Crown Gate | Picket & Relay |
 
-Broadsword Station uses the Imperial Phalanx-pattern fortress, Black Meridian uses its Chaos orbital model, and Havoc uses the Primaris industrial pattern. Broadsword and Black Meridian are separate visual attachments to Titan; Havoc retains its existing travel body. Foundry Primaris remains a Mars surface location.
+Broadsword Station uses the Imperial Phalanx-pattern fortress, Black Meridian uses its Chaos orbital model, and Havoc uses the Primaris industrial pattern. In 1.1.18 these are separate regional approach destinations, as is Foundry Primaris. Foundry Primaris retains its Mars surface mission geography.
 
 **Asset render, not a game screenshot:**
 
@@ -47,14 +47,14 @@ The raid minimap is a separate feature from the system map. Open it with the nat
 
 ## Validation status
 
-The combined 1.1.15 build compiled, was installed locally with verified runtime files, and was published to Steam. The textured geometry and assignment tables are committed, but actual in-game screenshot proof of the custom asteroid renders is still outstanding. The contact sheet above is not presented as such proof.
+The combined 1.1.15 build compiled, was installed locally with verified runtime files, and was published to Steam. The 1.1.18 headed test subsequently returned actual native orbital screenshots of both fringe asteroid bases and the independent Foundry Primaris and Havoc approaches. The contact sheet above is offline asset art, not gameplay proof.
 
 [Home](https://github.com/mrcalzon02/ImperiumOfMan/wiki/Home) · [Recent changes](https://github.com/mrcalzon02/ImperiumOfMan/wiki/Recent-Changes) · [Combined source](https://github.com/mrcalzon02/ImperiumOfMan/commit/f3fd9642031379951f5b2fc0f563371f1a4db5c3)
 
 
 ### Orbital camera correction under test
 
-Real native arrival at Ashmouth and Slag Vigil was demonstrated with the unpublished 1.1.16 candidate. The textures bound, but the rocks were tiny or off camera. 1.1.17 separates each rock's large-scale rail from a distinct native close-orbit ring centered on that actual asteroid. Normal flight camera screenshots after native travel, not system-map markers or model contact sheets, are the required proof. The repair is not yet published or visually accepted.
+Real native arrival at Ashmouth and Slag Vigil was demonstrated with the unpublished 1.1.16 candidate. The textures bound, but the rocks were tiny or off camera. 1.1.17 separates each rock's large-scale rail from a distinct native close-orbit ring centered on that actual asteroid. Normal flight camera screenshots after native travel, not system-map markers or model contact sheets, are the required proof. The later 1.1.18 candidate passed the stricter native framing test.
 
 
 ## Independent station approaches and lowered flight models (1.1.18 candidate)
@@ -79,5 +79,5 @@ Select the named approach on the System Map and use normal travel. Existing nati
 
 The art uses existing textured model patterns rather than introducing new asset types. The height offset is 28% of model span below the body anchor in world Y. This is a visual change, not a change to the actual orbit coordinate or collision radius. The new approach rails change the available travel destinations and regional route lengths. 
 
-**Verification:** 1.1.17 completed real travel to both fringe asteroid locations and rendered quest cards; its models were still near the flight camera edge, and a test selected the already-selected quest because its numbered card caption differed from the unnumbered inspector title. 1.1.18 corrects these issues in source. Native build and headed acceptance are pending. The public Workshop remains 1.1.15 until a newer package is published.
+**Verification:** 1.1.17 completed real travel to both fringe asteroid locations and rendered quest cards; its models were still near the flight camera edge, and a test selected the already-selected quest because its numbered card caption differed from the unnumbered inspector title. 1.1.18 corrects these issues in source. Native build and headed acceptance passed. The actual station geometry was approximately 5.79 scene units below the body anchor at all four tested arrivals, with each model centered in the normal flight view. Steam publication has been requested, pending remote confirmation.
 
