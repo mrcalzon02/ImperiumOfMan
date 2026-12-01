@@ -57,7 +57,11 @@ namespace ImperiumOfMan
             if (!ApproachByStation.TryGetValue(station, out var site)) return;
             if (body != site.Previous || (record != null && record.Id != site.Body))
                 throw new InvalidOperationException("Unexpected regional station identity " + station + ": " + body);
-            var parent = Data.SpaceObjects.GetRecord(site.Parent);
+            // Native station-neighbour logic resolves only one parent level.
+            // Keep the Titan facilities in Saturn's native logical region
+            // while their physical motion rails remain centred on Titan.
+            string logicalParent = site.Parent == "titan" ? "saturn" : site.Parent;
+            var parent = Data.SpaceObjects.GetRecord(logicalParent);
             var donor = Data.SpaceObjects.GetRecord("havoc");
             if (parent == null || donor == null) throw new InvalidOperationException("Missing regional approach donor " + site.Parent);
             body = site.Body;
@@ -68,7 +72,7 @@ namespace ImperiumOfMan
                 Available = true,
                 ContentDescriptor = donor.ContentDescriptor,
                 SpaceObjectType = SpaceObjectType.Satelite,
-                ParentId = site.Parent
+                ParentId = logicalParent
             };
             record.RootNeighbourIndex = parent.RootNeighbourIndex;
             if (newIdentity)
@@ -140,13 +144,13 @@ namespace ImperiumOfMan
                     if (parent == null) throw new InvalidOperationException("Missing approach parent " + region.Key);
                     var group = container.GetObjectGroup(parent);
                     if (group == null) throw new InvalidOperationException("Missing native regional object group " + region.Key);
-                    var parentRail = rings.FirstOrDefault(r => r._orbitalUsers.Contains(parent));
+                    var parentRail = rings.FirstOrDefault(r => r._orbitalUsers != null && r._orbitalUsers.Contains(parent));
                     float localRadius = reference.OrbitRing.GetMaxOrbitRadius() * .65f;
                     float nativeExtent = Mathf.Max(parent.OrbitRing.GetMaxOrbitRadius(), BodyMeshSpanAtFullScale(parent) * .5f);
                     // Use actual native motion rings, NOT the satellite's
                     // own small ship orbit. Keep new lanes clear of every
                     // native member's local orbital envelope.
-                    foreach (var rail in rings.Where(r => r.transform.parent == parent.transform))
+                    foreach (var rail in rings.Where(r => r._orbitalUsers != null && r.transform.parent == parent.transform))
                     {
                         foreach (var other in rail._orbitalUsers.OfType<SpaceObject>())
                         {
@@ -194,7 +198,8 @@ namespace ImperiumOfMan
                         group.SpaceObjects.Add(body);
                         // Keep the scene body array contiguous by region.
                         int last = bodies.FindLastIndex(b => b.ID == site.Parent ||
-                            Data.SpaceObjects.GetRecord(b.ID)?.ParentId == site.Parent);
+                            Data.SpaceObjects.GetRecord(b.ID)?.ParentId == site.Parent ||
+                            (ApproachByBody.TryGetValue(b.ID, out var preceding) && preceding.Parent == site.Parent));
                         bodies.Insert(last + 1, body);
                         Debug.Log("[IOM regional orbit] " + site.Station + " / body " + site.Body +
                             " / parent " + site.Parent + " / rail radius " + radius +
@@ -243,8 +248,14 @@ namespace ImperiumOfMan
                     ellipse.YScale = radius * .72f;
                     ellipse.EllipseSegments = native.EllipseSegments;
                     ellipse.CalculateEllipse();
-                    var root = Object.Instantiate(donor.UserTransform, donor.UserTransform.parent);
+                    // UIEllipseGenerator.Evaluate returns a local offset,
+                    // not the generator's world position. Parent the marker
+                    // to the regional marker so the offset really follows it.
+                    var root = Object.Instantiate(donor.UserTransform, parent.UserTransform, false);
                     root.name = site.Label + " approach marker";
+                    root.anchorMin = root.anchorMax = new Vector2(.5f, .5f);
+                    root.pivot = new Vector2(.5f, .5f);
+                    root.anchoredPosition = Vector2.zero;
                     root.localScale *= .78f;
                     var user = root.GetComponent<UiOrbitUser>() ?? root.gameObject.AddComponent<UiOrbitUser>();
                     user._userTransform = root;
@@ -277,7 +288,8 @@ namespace ImperiumOfMan
                     var panel = ____panels.FirstOrDefault(p => p.SpaceObjectId == site.Body);
                     if (panel == null) continue;
                     int last = ordered.FindLastIndex(p => p.SpaceObjectId == site.Parent ||
-                        Data.SpaceObjects.GetRecord(p.SpaceObjectId)?.ParentId == site.Parent);
+                        Data.SpaceObjects.GetRecord(p.SpaceObjectId)?.ParentId == site.Parent ||
+                        (ApproachByBody.TryGetValue(p.SpaceObjectId, out var preceding) && preceding.Parent == site.Parent));
                     if (last < 0) ordered.Add(panel);
                     else ordered.Insert(last + 1, panel);
                 }
