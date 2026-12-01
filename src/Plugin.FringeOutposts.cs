@@ -187,6 +187,72 @@ namespace ImperiumOfMan
             }
         }
 
+        // A SpaceObject's OrbitRing is the *ship's local orbit*, not the
+        // astronomical rail that moves the body. The native camera looks at
+        // ship.Orbit.transform.parent.localPosition. Sharing the wide rail
+        // made the ship enter an orbit around Saturn's centre rather than the
+        // destination rock even though native arrival/mission IDs were correct.
+        // Keep the existing wide rail and body progress for system travel,
+        // but give each asteroid a native close-orbit ring centered on itself.
+        private static float BodyMeshSpanAtFullScale(SpaceObject body)
+        {
+            var filter = FindStationWorldRenderer(body);
+            if (filter == null) return 0;
+            Vector3 relative = Vector3.one;
+            for (var t = filter.transform; t != body.transform; t = t.parent)
+            {
+                if (t == null) return 0;
+                var scale = t.localScale;
+                relative = Vector3.Scale(relative, new Vector3(Mathf.Abs(scale.x), Mathf.Abs(scale.y), Mathf.Abs(scale.z)));
+            }
+            return MaxSpan(filter.sharedMesh.bounds) *
+                Mathf.Max(relative.x, Mathf.Max(relative.y, relative.z)) * body.FullSizeScale;
+        }
+
+        private static OrbitRing CreateFringeCloseOrbit(SpaceObject body, SpaceObject reference)
+        {
+            var native = reference.OrbitRing;
+            // Use the measured native planet's presentation ratio, not real-
+            // world astronomical units. This is scene framing only. No changes
+            // to the rock's heliocentric path, travel time or saved progress.
+            float sourceSpan = BodyMeshSpanAtFullScale(reference);
+            float bodySpan = BodyMeshSpanAtFullScale(body);
+            if (sourceSpan > .0001f && bodySpan > .0001f &&
+                !float.IsInfinity(sourceSpan) && !float.IsInfinity(bodySpan))
+            {
+                float targetSpan = sourceSpan * .55f;
+                body._fullSizeScale *= Mathf.Clamp(targetSpan / bodySpan, .05f, 100f);
+            }
+
+            // Native ellipse evaluation is in world-root-local coordinates
+            // and is independent of parent visual scale. Keep its parent
+            // exactly the rock's transform so camera and ship rotation use
+            // the actual destination's centre. Orbital rail updates precede
+            // this local ring, so the ship follows the moving asteroid.
+            var close = Object.Instantiate(native, body.transform, false);
+            close.name = body.name + " close orbit";
+            close.transform.localPosition = Vector3.zero;
+            close.transform.localRotation = Quaternion.identity;
+            close.transform.localScale = Vector3.one;
+            close._orbitalUsers = [];
+            close._priority = int.MinValue + 32;
+            var ellipse = close.EllipseGenerator;
+            ellipse.SetScales(native.EllipseGenerator.XYScale * .65f,
+                native.EllipseGenerator.ZScale * .65f);
+            ellipse.CalculateEllipse();
+            body._orbit = close;
+            body._origXYScale = ellipse.XYScale;
+            body._origZScale = ellipse.ZScale;
+            body._isIgnoreScaleResize = false;
+            Debug.Log("[IOM station art] Local orbital presentation " + body.ID +
+                " / mesh span " + BodyMeshSpanAtFullScale(body) +
+                " / reference span " + sourceSpan +
+                " / radius " + close.GetMaxOrbitRadius() +
+                " / full scale " + body.FullSizeScale +
+                " / center " + close.transform.parent.name);
+            return close;
+        }
+
         [HarmonyPatch(typeof(SpaceObjects), nameof(SpaceObjects.FillWithContent))]
         private static class FringeStarmap
         {
@@ -202,6 +268,9 @@ namespace ImperiumOfMan
                 var asteroids = spaceObjects.Where(body => FringeBodyDonors.Contains(body.ID)).ToDictionary(body => body.ID);
                 var saturn = spaceObjects.First(body => body.ID == "saturn");
                 var sourceRing = saturn.OrbitRing;
+                // Mars is a known working native flight presentation; use its
+                // local orbital framing as a visual scale reference.
+                var closeOrbitReference = spaceObjects.First(body => body.ID == "mars");
                 var bodies = new List<SpaceObject>(spaceObjects);
                 var groups = new List<SpaceObjectGroup>(container.SpaceObjectGroups);
                 var rings = new List<OrbitRing>(container.OrbitRings);
@@ -222,15 +291,16 @@ namespace ImperiumOfMan
                         var body = Object.Instantiate(asteroids[FringeBodyDonors[slot]], saturn.transform.parent);
                         body.name = post.Rock;
                         body._id = post.Body;
-                        body._orbit = ring;
-                        body._origXYScale = ellipse.XYScale;
-                        body._origZScale = ellipse.ZScale;
                         body._relativeSpeedTarget = null;
                         body._normalizedOrbitSpeed = saturn.NormalizedSpeedPerSec / Math.Pow(scale, 1.5);
                         body.Progress = (saturn.Progress + 0.11 + slot * 0.055 + orbit * 0.025) % 1.0;
                         body._fullSizeScale *= 0.75f;
                         body._inactiveSizeScale *= 0.75f;
+                        // The wide ring owns the body's solar-system movement.
+                        // Native travel reads body.OrbitRing to reach the
+                        // small ring, whose parent is the actual asteroid.
                         ring.AddOrbitUser(body);
+                        rings.Add(CreateFringeCloseOrbit(body, closeOrbitReference));
                         bodies.Add(body);
 
                         var group = new GameObject(post.Rock + " group").AddComponent<SpaceObjectGroup>();
