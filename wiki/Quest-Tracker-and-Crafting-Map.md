@@ -20,3 +20,8 @@ Open the Crafting Map on the left edge of Production or its recipe picker. Searc
 
 ---
 [Home](https://github.com/mrcalzon02/ImperiumOfMan/wiki/Home) · Source: [development baseline](https://github.com/mrcalzon02/ImperiumOfMan/commit/8d05cf42e7d2fdf7d4fc53ad50298d176446a843) · [QUEST_TRACKER_DESIGN.md](https://github.com/mrcalzon02/ImperiumOfMan/blob/8d05cf42e7d2fdf7d4fc53ad50298d176446a843/QUEST_TRACKER_DESIGN.md) · [src/QuestTrackerApi.cs](https://github.com/mrcalzon02/ImperiumOfMan/blob/8d05cf42e7d2fdf7d4fc53ad50298d176446a843/src/QuestTrackerApi.cs) · [src/Plugin.CraftingTreeUi.cs](https://github.com/mrcalzon02/ImperiumOfMan/blob/8d05cf42e7d2fdf7d4fc53ad50298d176446a843/src/Plugin.CraftingTreeUi.cs) · [src/Plugin.CraftingDependencyResolver.cs](https://github.com/mrcalzon02/ImperiumOfMan/blob/8d05cf42e7d2fdf7d4fc53ad50298d176446a843/src/Plugin.CraftingDependencyResolver.cs)
+
+
+### Current graph status
+
+In 1.1.15 the Comms entry and catalog were observed, but the quest cards were blank. The 1.1.17 candidate explicitly positions cards within a bounded viewport, clips lines, and adds a FOCUS control to return to a selected quest. Drag to pan; use +/- or Ctrl+wheel to zoom. The candidate's populated graph and card selection still need headed verification. Do not interpret a nonzero quest count as proof that the graph works.

@@ -50,3 +50,8 @@ The raid minimap is a separate feature from the system map. Open it with the nat
 The combined 1.1.15 build compiled, was installed locally with verified runtime files, and was published to Steam. The textured geometry and assignment tables are committed, but actual in-game screenshot proof of the custom asteroid renders is still outstanding. The contact sheet above is not presented as such proof.
 
 [Home](https://github.com/mrcalzon02/ImperiumOfMan/wiki/Home) · [Recent changes](https://github.com/mrcalzon02/ImperiumOfMan/wiki/Recent-Changes) · [Combined source](https://github.com/mrcalzon02/ImperiumOfMan/commit/f3fd9642031379951f5b2fc0f563371f1a4db5c3)
+
+
+### Orbital camera correction under test
+
+Real native arrival at Ashmouth and Slag Vigil was demonstrated with the unpublished 1.1.16 candidate. The textures bound, but the rocks were tiny or off camera. 1.1.17 separates each rock's large-scale rail from a distinct native close-orbit ring centered on that actual asteroid. Normal flight camera screenshots after native travel, not system-map markers or model contact sheets, are the required proof. The repair is not yet published or visually accepted.

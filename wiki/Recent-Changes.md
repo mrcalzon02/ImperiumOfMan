@@ -1,5 +1,14 @@
 # Release status and recent changes
 
+## Rendering repairs under test — 1.1.17
+
+The released 1.1.15 build's ordinary Comms QUESTS entry opens, and the observed catalog held 152 entries, but the graph displayed no cards. The subsequent 1.1.16 local candidate bound all 16 asteroid and three orbital attachment meshes and UV atlases and completed real travel to Ashmouth and Slag Vigil. However, the models were not properly framed after arrival and the quest graph still showed no cards. 1.1.16 was not published.
+
+1.1.17 source replaces the oversized quest graph with explicitly positioned viewport-local cards and clipped connections, normalizes each campaign's column origin, and automatically focuses an actual quest. It also separates the asteroid's system rail from its own local native ship orbit, using the native Mars scene scale ratio for the close view. This is intended to preserve the established system route while placing the ship and default camera around the actual destination. Native build and headed confirmation of the new candidate are pending; the live Workshop remains 1.1.15 until a verified update.
+
+Source: [quest rendering correction](https://github.com/mrcalzon02/ImperiumOfMan/commit/04c8fba44ce476e5a49690f6275e99bba9caa698) · [local orbital framing correction](https://github.com/mrcalzon02/ImperiumOfMan/commit/f868e2fea56c1bc248752cf45247ddfa9d7b0e2e).
+
+
 ## Version 1.1.15 — Steam release
 
 The combined source at [f3fd96420313](https://github.com/mrcalzon02/ImperiumOfMan/commit/f3fd9642031379951f5b2fc0f563371f1a4db5c3) passed native compilation (zero warnings/errors), quest-tracker API diagnostics, and hash-verified local installation of all four runtime files. The exact package is now published on [Steam Workshop](https://steamcommunity.com/sharedfiles/filedetails/?id=3754620214), with a verified upload and remote readback. Native main-menu launch succeeded. Gameplay/visual acceptance remains outstanding. The earlier published GitHub release is [1.1.14 Overdrive](https://github.com/mrcalzon02/ImperiumOfMan/releases/tag/v1.1.14). Development source, local candidate, and public release are distinct.
