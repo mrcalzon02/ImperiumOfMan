@@ -288,7 +288,7 @@ namespace ImperiumOfMan
                     for (int slot = 0; slot < OutpostsPerOrbit; slot++)
                     {
                         FringeOutpost post = FringeOutposts[orbit * OutpostsPerOrbit + slot];
-                        var body = Object.Instantiate(asteroids[FringeBodyDonors[slot]], saturn.transform.parent);
+                        var body = Object.Instantiate(asteroids[FringeBodyDonors[slot]], container.WorldRoot, false);
                         body.name = post.Rock;
                         body._id = post.Body;
                         body._relativeSpeedTarget = null;

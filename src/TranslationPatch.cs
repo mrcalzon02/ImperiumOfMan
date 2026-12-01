@@ -321,6 +321,15 @@ namespace ImperiumOfMan
             English[key + ".desc"] = description;
         }
 
+        internal static void AddRegionalApproachBody(string id, string name, string region)
+        {
+            string key = "spaceobject." + id;
+            English[key + ".name"] = name;
+            English[key + ".shortdesc"] = region + " orbital approach";
+            English[key + ".desc"] = "Independent orbital approach to " + name +
+                ". The original facility and mission geography are unchanged.";
+        }
+
         internal static void AddFringeBody(string id, string name, string description)
         {
             string key = "spaceobject." + id;

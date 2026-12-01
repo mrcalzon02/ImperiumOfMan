@@ -193,13 +193,26 @@ namespace ImperiumOfMan
                 originalMaterials = renderer.sharedMaterials;
                 if (originalMaterials.Length != 1) throw new InvalidOperationException("Ambiguous multi-material body");
                 var asset = LoadStationWorldAsset(id);
-                mesh = CreateStationWorldMesh(asset, MaxSpan(original.bounds), original.bounds.center, id);
+                // Fit the actual replacement geometry to the body origin rather
+                // than an inherited planet mesh's possibly elevated pivot.
+                // A negative WORLD-Y offset keeps the station below the Magnum's
+                // local orbit plane; the travel body and orbit remain unchanged.
+                float span = MaxSpan(original.bounds);
+                var tr = filter.transform;
+                float worldSpan = Mathf.Max(tr.TransformVector(Vector3.right * span).magnitude,
+                    Mathf.Max(tr.TransformVector(Vector3.up * span).magnitude,
+                        tr.TransformVector(Vector3.forward * span).magnitude));
+                var center = worldSpan > .0001f
+                    ? tr.InverseTransformPoint(body.transform.position + Vector3.down * (worldSpan * .28f))
+                    : original.bounds.center;
+                mesh = CreateStationWorldMesh(asset, span, center, id);
                 material = MakeStationWorldMaterial(originalMaterials[0], asset, id);
                 filter.sharedMesh = mesh;
                 renderer.sharedMaterial = material;
-                body.gameObject.AddComponent<StationWorldArtPart>().Own(mesh, material);
+                body.gameObject.AddComponent<StationWorldArtPart>().Own(mesh, material, renderer);
                 Debug.Log("[IOM station art] Replaced body mesh: " + body.ID + " / " + id +
-                    " / " + mesh.vertexCount + " vertices / " + material.shader.name);
+                    " / " + mesh.vertexCount + " vertices / " + material.shader.name +
+                    " / visual centre offset " + (renderer.bounds.center - body.transform.position));
             }
             catch (Exception e)
             {
@@ -246,7 +259,7 @@ namespace ImperiumOfMan
                 renderer.sortingOrder = donor.sortingOrder;
                 renderer.receiveShadows = donor.receiveShadows;
                 renderer.shadowCastingMode = donor.shadowCastingMode;
-                part.GetComponent<StationWorldArtPart>().Own(mesh, material);
+                part.GetComponent<StationWorldArtPart>().Own(mesh, material, renderer);
                 Debug.Log("[IOM station art] Orbital mesh: " + stationId + " at " + body.ID + " / " + id);
             }
             catch (Exception e)
@@ -268,7 +281,8 @@ namespace ImperiumOfMan
                 foreach (var body in spaceObjects)
                 {
                     if (body == null) continue;
-                    if (FringeWorldModels.TryGetValue(body.ID, out string art))
+                    if (FringeWorldModels.TryGetValue(body.ID, out string art) ||
+                        TryGetRegionalStationModel(body.ID, out art))
                     {
                         ReplaceFringeWorldMesh(body, art);
                         continue;
@@ -276,19 +290,13 @@ namespace ImperiumOfMan
                     switch (body.ID)
                     {
                         case "titan":
-                            if (Data.Stations.GetRecord(BroadswordStation) != null)
-                                AttachOrbitalWorldMesh(body, BroadswordStation, "iom_station_phalanx_pattern",
-                                    new Vector3(1f, 0.25f, 0.35f), 0.40f);
-                            if (Data.Stations.GetRecord(BlackMeridian) != null)
-                                AttachOrbitalWorldMesh(body, BlackMeridian, "iom_station_black_meridian_pattern",
-                                    new Vector3(-1f, 0.25f, -0.35f), 0.40f);
+                            // Broadsword and Black Meridian now have their own
+                            // regional approach bodies. Never attach duplicate art
+                            // to Titan's native planet renderer.
                             break;
                         case "havoc":
-                            // Reuse the industrial orbital pattern at the existing orbital
-                            // factory. Foundry Primaris remains a Mars surface station.
-                            if (Data.Stations.GetRecord(HavocStation) != null)
-                                AttachOrbitalWorldMesh(body, HavocStation, "iom_station_primaris_foundry_pattern",
-                                    new Vector3(1f, 0.25f, 0.35f), 0.48f);
+                            // The IOM Havoc facility has its own approach body;
+                            // leave the original native Havoc installation intact.
                             break;
                     }
                 }
@@ -300,7 +308,9 @@ namespace ImperiumOfMan
     {
         private Mesh _mesh;
         private Material _material;
-        internal void Own(Mesh mesh, Material material) { _mesh = mesh; _material = material; }
+        internal MeshRenderer WorldRenderer { get; private set; }
+        internal void Own(Mesh mesh, Material material, MeshRenderer renderer)
+        { _mesh = mesh; _material = material; WorldRenderer = renderer; }
         private void OnDestroy()
         {
             if (_mesh != null) Destroy(_mesh);

@@ -182,56 +182,8 @@ namespace ImperiumOfMan
             private static bool Prefix(string stationId) => !IsImperialStronghold(stationId);
         }
 
-        [HarmonyPatch(typeof(SpaceObjects), nameof(SpaceObjects.FillWithContent))]
-        private static class NeithStarmap
-        {
-            private static void Prefix(ref SpaceObject[] spaceObjects)
-            {
-                if (Data.SpaceObjects.GetRecord(NeithBody) == null ||
-                    spaceObjects.Any(body => body.ID == NeithBody))
-                {
-                    return;
-                }
-                var container = SingletonMonoBehaviour<SpacemapContainer>.Instance;
-                var donor = spaceObjects.FirstOrDefault(body => body.ID == "havoc");
-                var venusGroup = donor == null ? null : container.GetObjectGroup(donor);
-                if (venusGroup == null)
-                {
-                    throw new InvalidOperationException("The Venus space object group could not be loaded for Neith.");
-                }
-
-                OrbitRing originalRing = donor.OrbitRing;
-                var ring = Object.Instantiate(originalRing, originalRing.transform.parent);
-                ring.name = "Neith orbit";
-                var ellipse = ring.EllipseGenerator;
-                ellipse.SetScales(ellipse.XYScale * 1.35f, ellipse.ZScale * 1.35f);
-                ellipse.CalculateEllipse();
-                var moon = Object.Instantiate(donor, donor.transform.parent);
-                moon.name = "Neith";
-                moon._id = NeithBody;
-                moon._orbit = ring;
-                moon._origXYScale = ellipse.XYScale;
-                moon._origZScale = ellipse.ZScale;
-                moon.Progress = (donor.Progress + 0.37) % 1.0;
-                moon._fullSizeScale *= 0.82f;
-                moon._inactiveSizeScale *= 0.82f;
-                ring._orbitalUsers = [moon];
-
-                venusGroup.SpaceObjects.Add(moon);
-                container._orbitRings = [.. container.OrbitRings, ring];
-
-                // Preserve the native planet/satellite sequence. Appending a satellite
-                // to the global array places it after Saturn's moons in flat list views.
-                // Insert after the last existing member of the Venus group, rather
-                // than changing IDs, parent records or the physical orbit.
-                int venusEnd = Array.FindLastIndex(spaceObjects, body =>
-                    body.ID == "venus" || Data.SpaceObjects.GetRecord(body.ID)?.ParentId == "venus");
-                var orderedBodies = spaceObjects.ToList();
-                orderedBodies.Insert(venusEnd + 1, moon);
-                container._spaceObjects = orderedBodies.ToArray();
-                spaceObjects = container.SpaceObjects;
-            }
-        }
+        // RegionalStationApproaches owns Neith's native scene and map marker.
+        // Keep iomNeith as its existing save/travel identity; do not duplicate it.
 
         private static bool IsImperialMechanicusSite(Station station) =>
             station?.OwnerFactionId == ItemCategory && (station.Id == FoundryStation || station.Id == NeithVault);

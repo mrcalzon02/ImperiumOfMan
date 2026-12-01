@@ -99,6 +99,7 @@ namespace ImperiumOfMan
             List<string> corpReceipts = null,
             string initialOwner = ItemCategory)
         {
+            ConfigureRegionalStationApproach(id, ref spaceObjectId, ref newSpaceObject);
             if ((newSpaceObject?.Id != spaceObjectId && Data.SpaceObjects.GetRecord(spaceObjectId) == null) ||
                 Data.StationTypes.GetRecord(stationType) == null ||
                 Data.ProcMissionTemplates.GetRecord(missionTemplateId) == null ||
