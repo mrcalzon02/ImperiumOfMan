@@ -219,7 +219,7 @@ namespace ImperiumOfMan
                 _tab.anchoredPosition = new Vector2(-16, 0);
                 var tabLabel = Button(_tab, "QUESTS", Open);
                 tabLabel.fontSize = 16;
-                tabLabel.enableWordWrapping = false;
+                SetNativeTextWrapping(tabLabel, false);
                 _panel = Stretch(transform, "Quest tracker panel", 8, 8, 8, 8);
                 Paint(_panel, Background);
                 Outline(_panel, Border);
@@ -280,7 +280,7 @@ namespace ImperiumOfMan
                 var viewport = Stretch(root, "Search viewport", 7, 3, 7, 3);
                 viewport.gameObject.AddComponent<RectMask2D>();
                 var input = Text(Stretch(viewport, "Search text", 0, 0, 0, 0), "", 14, TextColor);
-                input.enableWordWrapping = false;
+                SetNativeTextWrapping(input, false);
                 input.overflowMode = TextOverflowModes.Overflow;
                 var hint = Text(Stretch(viewport, "Hint", 0, 0, 0, 0), "FIND QUEST", 14, TextColor);
                 _search.textViewport = viewport;
@@ -761,7 +761,7 @@ namespace ImperiumOfMan
                 if (_font != null) t.font = _font;
                 t.text = caption ?? ""; Localization.ActualizeFontAndSize(t, TextContext.IgnoreSize);
                 t.fontSize = size; t.color = color; t.richText = false; t.raycastTarget = false;
-                t.alignment = TextAlignmentOptions.MidlineLeft; t.enableWordWrapping = true;
+                t.alignment = TextAlignmentOptions.MidlineLeft; SetNativeTextWrapping(t, true);
                 t.overflowMode = TextOverflowModes.Truncate;
                 return t;
             }

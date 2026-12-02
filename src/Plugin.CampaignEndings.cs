@@ -175,7 +175,8 @@ namespace ImperiumOfMan
                     typeof(Faction), typeof(Mission), typeof(float), typeof(int), typeof(bool), typeof(string) };
                 var matches = typeof(SpawnSystem).GetMethods(BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic)
                     .Where(m => m.Name == "SpawnMonsters" &&
-                        m.GetParameters().Where(p => p.ParameterType.FullName != "MGSC.DungeonGeneratedDebugData")
+                        m.GetParameters().Where(p => p.ParameterType.FullName != "MGSC.DungeonGeneratedDebugData" &&
+                            p.ParameterType.FullName != "MGSC.DebugData")
                             .Select(p => p.ParameterType).SequenceEqual(expected) &&
                         m.GetParameters().Any(p => p.Name == "biomeId" && p.ParameterType == typeof(string)) &&
                         m.GetParameters().Any(p => p.Name == "faction" && p.ParameterType == typeof(Faction)) &&

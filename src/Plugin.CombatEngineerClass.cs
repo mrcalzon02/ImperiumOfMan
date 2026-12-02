@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Reflection;
+using UnityEngine;
 using HarmonyLib;
 using MGSC;
 
@@ -67,7 +69,8 @@ namespace ImperiumOfMan
 
         private static BasePickupItem FirstDoorwayPackage(Player player) => player.CreatureData.Inventory.AllContainers
             .SelectMany(storage => storage.Items).FirstOrDefault(item => !item.Locked && !item.IsUseRestricted && EngineerMachines.Any(machine =>
-                machine.Mobile && (machine.Package == item.Id || machine.Recovered == item.Id)));
+                machine.Mobile && (machine.Package == item.Id || machine.Recovered == item.Id)) &&
+                (item.Comp<ImperialRecoveredMachine>() == null || NativeMachineRestoreAvailable));
 
         private static string DoorwayMachineTitle(BasePickupItem package) => EngineerMachines.First(machine =>
             machine.Package == package.Id || machine.Recovered == package.Id).Title;
@@ -88,7 +91,7 @@ namespace ImperiumOfMan
                 ClassAction.Service => machine != null && ClassPerkRank(player.CreatureData, FieldService) > 0 &&
                     ClassSupply(player, EngineerKit) is { IsUsable: true } kit &&
                     (!monster.CreatureData.Health.IsFull || MechanicalWound(monster, kit) != null),
-                ClassAction.Recover => machine != null && ClassPerkRank(player.CreatureData, RecoverChassis) >= machine.Rank &&
+                ClassAction.Recover => NativeMachineRestoreAvailable && machine != null && ClassPerkRank(player.CreatureData, RecoverChassis) >= machine.Rank &&
                     player.ActionPointsLeft >= PackCost(player) && monster.CreatureData.EffectsController.First<ConvertAllianceEffect>() == null,
                 ClassAction.Deploy => ClassPerkRank(player.CreatureData, DoorwayDeployment) > 0 && FirstDoorwayPackage(player) != null &&
                     Doorway(state, position, out _) != null && player.ActionPointsLeft >= (player.FreeInteractObstacles ? 1 : 2),
@@ -156,7 +159,7 @@ namespace ImperiumOfMan
 
         private static bool PackMachine(State state, Player player, Monster monster)
         {
-            if (!RecoverableMachine(monster.CreatureData, out var machine) ||
+            if (!NativeMachineRestoreAvailable || !RecoverableMachine(monster.CreatureData, out var machine) ||
                 SingletonMonoBehaviour<ItemFactory>.Instance.CreateForInventory(machine.Recovered) is not PickupItem package)
             {
                 return false;
@@ -190,6 +193,27 @@ namespace ImperiumOfMan
             return true;
         }
 
+        private static MethodInfo FindMachineStateSetter(string name, Type argument)
+        {
+            const BindingFlags flags = BindingFlags.Instance | BindingFlags.Public |
+                BindingFlags.NonPublic | BindingFlags.DeclaredOnly;
+            for (Type type = typeof(Monster); type != null; type = type.BaseType)
+            {
+                var matches = type.GetMethods(flags).Where(m => m.Name == name && m.ReturnType == typeof(void) &&
+                    !m.ContainsGenericParameters && m.GetParameters().Length == 1 &&
+                    m.GetParameters()[0].ParameterType == argument).ToArray();
+                if (matches.Length > 0) return matches.Length == 1 ? matches[0] : null;
+            }
+            return null;
+        }
+
+        // Do not replace CreatureData's inventory/effects fields directly: the
+        // native setters may also bind listeners, owners and creature visuals.
+        private static readonly MethodInfo MachineInventorySetter = FindMachineStateSetter("SetInventory", typeof(Inventory));
+        private static readonly MethodInfo MachineEffectsSetter = FindMachineStateSetter("SetEffectsController", typeof(EffectsController));
+        private static bool NativeMachineRestoreAvailable => MachineInventorySetter != null && MachineEffectsSetter != null;
+        private static bool _warnedMachineRestore;
+
         [HarmonyPatch(typeof(ItemInteractionSystem), "SpawnPlaceableMonster")]
         private static class RestoreRecoveredMachine
         {
@@ -203,8 +227,10 @@ namespace ImperiumOfMan
                 var data = __result.CreatureData;
                 data.WoundSlotMap = saved.WoundSlots;
                 data.AugmentationMap = saved.Augmentations;
-                __result.SetInventory(saved.Inventory);
-                __result.SetEffectsController(saved.Effects);
+                if (!NativeMachineRestoreAvailable)
+                    throw new InvalidOperationException("Recovered-machine restoration unavailable; placement should have been blocked.");
+                MachineInventorySetter.Invoke(__result, new object[] { saved.Inventory });
+                MachineEffectsSetter.Invoke(__result, new object[] { saved.Effects });
                 data.Health.MaxValue = saved.MaxHealth;
                 data.Health.Value = Math.Max(1, Math.Min(saved.Health, saved.MaxHealth));
             }
@@ -213,6 +239,20 @@ namespace ImperiumOfMan
         [HarmonyPatch(typeof(ItemInteractionSystem), nameof(ItemInteractionSystem.TryPlaceObject))]
         private static class PreserveRecoveredMachineBonuses
         {
+            private static bool Prefix(BasePickupItem item, ref bool __result)
+            {
+                if (item?.Comp<ImperialRecoveredMachine>() == null || NativeMachineRestoreAvailable) return true;
+                // Preserve the actual packed unit, including inventory and
+                // effects. Ordinary fresh/crafted deployables remain usable.
+                __result = false;
+                if (!_warnedMachineRestore)
+                {
+                    Debug.LogWarning("[Cvar_ImperiumOfMan] Native recovery restore unavailable; packed machine retained.");
+                    _warnedMachineRestore = true;
+                }
+                return false;
+            }
+
             private static void Postfix(Creatures creatures, BasePickupItem item, CellPosition position, bool __result)
             {
                 if (!__result || item.Comp<ImperialRecoveredMachine>() is not { } saved ||

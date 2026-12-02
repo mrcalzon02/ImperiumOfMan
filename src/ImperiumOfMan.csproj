@@ -97,6 +97,16 @@
             <HintPath>$(ManagedPath)UnityEngine.TilemapModule.dll</HintPath>
             <Private>False</Private>
         </Reference>
+        <!-- Unity 6 splits these native types into additional assemblies.
+             Stable installations do not need or reference absent beta DLLs. -->
+        <Reference Include="UnityEngine.MathematicsModule" Condition="Exists('$(ManagedPath)UnityEngine.MathematicsModule.dll')">
+            <HintPath>$(ManagedPath)UnityEngine.MathematicsModule.dll</HintPath>
+            <Private>False</Private>
+        </Reference>
+        <Reference Include="Unity.RenderPipelines.Universal.2D.Runtime" Condition="Exists('$(ManagedPath)Unity.RenderPipelines.Universal.2D.Runtime.dll')">
+            <HintPath>$(ManagedPath)Unity.RenderPipelines.Universal.2D.Runtime.dll</HintPath>
+            <Private>False</Private>
+        </Reference>
         <Reference Include="Unity.RenderPipelines.Universal.Runtime">
             <HintPath>$(ManagedPath)Unity.RenderPipelines.Universal.Runtime.dll</HintPath>
             <Private>False</Private>

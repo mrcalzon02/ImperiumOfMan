@@ -217,7 +217,7 @@ namespace ImperiumOfMan
                 label.fontSize = size;
                 label.color = color;
                 label.alignment = alignment;
-                label.enableWordWrapping = false;
+                SetNativeTextWrapping(label, false);
                 label.raycastTarget = false;
                 return label;
             }

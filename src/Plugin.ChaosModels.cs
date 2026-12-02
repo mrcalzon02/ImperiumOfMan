@@ -36,7 +36,7 @@ namespace ImperiumOfMan
                 triangles = attachments.ToArray();
             }
             var attachmentSkin = ReadItemSprite(enemy.Id + "_model", null, keepReadable: true).texture;
-            var skin = MakeChaosActorSkin(template.Skin[0], attachmentSkin, out var donorRegion, out var attachmentRegion);
+            var skin = MakeChaosActorSkin(templateMesh.Skin[0], attachmentSkin, out var donorRegion, out var attachmentRegion);
             for (int i = 0; i < uv.Length; i++) uv[i] = MapActorUv(uv[i], attachmentRegion);
 
             Bounds authored = new(points[0], Vector3.zero);
@@ -98,8 +98,7 @@ namespace ImperiumOfMan
                 customAnimations.Add(animation, customFrames);
             }
 
-            templateMesh.Assign(actor, packed);
-            actor._skin = [skin];
+            templateMesh.Assign(actor, packed, new List<Texture> { skin });
             actor._activityStatusY = Mathf.Max(actor._activityStatusY, height + 0.03f);
         }
 

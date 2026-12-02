@@ -63,8 +63,7 @@ namespace ImperiumOfMan
 
             var texture = ReadItemSprite(actorId + "_model", null).texture;
             var generated = BuildMachineAnimations(actorId, id, native, animations, idle, fitted, uv, triangles);
-            native.Assign(actor, generated);
-            actor._skin = donor.Skin.Select(_ => (Texture)texture).ToList();
+            native.Assign(actor, generated, native.Skin.Select(_ => (Texture)texture).ToList());
             actor._activityStatusY = Mathf.Max(donor.ActivityStatusY, origin.y + authored.size.y * scale + 0.03f);
             StageRecord(Data.Actors, actorId, new ActorRecord { Id = actorId, ContentDescriptor = actor, Gender = Gender.None });
             StageDescriptor("actors", actorId, actor);

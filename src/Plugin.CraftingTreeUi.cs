@@ -203,7 +203,7 @@ namespace ImperiumOfMan
                 viewport.gameObject.AddComponent<RectMask2D>();
                 var inputText = Text(Stretch(viewport, "Search text", 0, 0, 0, 0), "", 14);
                 inputText.alignment = TextAlignmentOptions.MidlineLeft;
-                inputText.enableWordWrapping = false;
+                SetNativeTextWrapping(inputText, false);
                 inputText.overflowMode = TextOverflowModes.Overflow;
                 var placeholder = Text(Stretch(viewport, "Search hint", 0, 0, 0, 0), "FIND ITEM", 13);
                 placeholder.color = DimColor;
@@ -956,7 +956,7 @@ namespace ImperiumOfMan
                             heading.text = GroupTitle(band.Group).ToUpperInvariant();
                             heading.fontSize = Mathf.Clamp(12f * _zoom, 8f, 15f);
                             heading.color = GroupColor(band.Group);
-                            heading.enableWordWrapping = false;
+                            SetNativeTextWrapping(heading, false);
                             heading.overflowMode = TextOverflowModes.Overflow;
                             Position(heading.rectTransform, new UnityEngine.Rect(area.x + 8f, area.yMax - 21f * _zoom - 12f, Math.Max(40f, area.width - 16f), 24f));
                         }
@@ -1224,7 +1224,7 @@ namespace ImperiumOfMan
                     background.raycastTarget = false;
                     var text = _window.Text(Stretch(root, "Quantity", 1, 0, 1, 0), "", 11);
                     text.alignment = TextAlignmentOptions.Midline;
-                    text.enableWordWrapping = false;
+                    SetNativeTextWrapping(text, false);
                     var label = new CountLabel { Root = root, Text = text };
                     _counts.Add(label);
                     return label;
@@ -1407,7 +1407,7 @@ namespace ImperiumOfMan
                 text.fontStyle = FontStyles.Normal;
                 text.color = TextColor;
                 text.alignment = TextAlignmentOptions.MidlineLeft;
-                text.enableWordWrapping = true;
+                SetNativeTextWrapping(text, true);
                 text.overflowMode = TextOverflowModes.Truncate;
                 text.richText = false;
                 text.raycastTarget = false;
@@ -1450,7 +1450,7 @@ namespace ImperiumOfMan
                 if (caption != null && caption.Length == 1)
                 {
                     // Native font line metrics can exceed these compact symbol buttons.
-                    text.enableWordWrapping = false;
+                    SetNativeTextWrapping(text, false);
                     text.overflowMode = TextOverflowModes.Overflow;
                 }
                 return text;

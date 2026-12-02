@@ -15,7 +15,8 @@ namespace ImperiumOfMan
         private sealed class LegacyActorFrames
         {
             private readonly object _native;
-            private readonly MemberInfo _loaded, _bones, _grips, _frameMesh, _bonePositions;
+            private readonly MemberInfo _loaded, _bones, _grips, _frameMesh, _bonePositions, _skin;
+            internal readonly List<Texture> Skin = new();
             private readonly Type _packedType, _frameType, _animationMapType;
             internal readonly Dictionary<AnimationType, Array> Animations = new();
 
@@ -48,6 +49,17 @@ namespace ImperiumOfMan
                 if (BehaviorMemberType(_frameMesh) != typeof(Mesh) || !CanWrite(_frameMesh) ||
                     !CanWrite(_bonePositions))
                     throw new NotSupportedException("Legacy mesh frame bindings changed");
+                _skin = FindBehaviorMember(typeof(ActorDescriptor), "_skin");
+                var skinSource = ReadBehaviorMember(donor, FindBehaviorMember(typeof(ActorDescriptor), "Skin")) as IEnumerable;
+                if (!CanWrite(_skin) || BehaviorMemberType(_skin) != typeof(List<Texture>) || skinSource == null)
+                    throw new NotSupportedException("Legacy actor skin storage changed");
+                foreach (object texture in skinSource)
+                {
+                    if (!(texture is Texture value) || value == null)
+                        throw new NotSupportedException("Invalid legacy actor skin");
+                    Skin.Add(value);
+                }
+                if (Skin.Count == 0) throw new NotSupportedException("Missing legacy actor skin");
                 // Preflight the full array structure before generating any meshes.
                 foreach (var frames in Animations.Values)
                 {
@@ -106,7 +118,13 @@ namespace ImperiumOfMan
                 return packed;
             }
 
-            internal void Assign(ActorDescriptor actor, object packed) => Set(actor, _loaded, packed);
+            internal void Assign(ActorDescriptor actor, object packed, List<Texture> textures)
+            {
+                // Both bindings were checked before generating a mesh. Keep
+                // native descriptor fields paired with the matching mesh UVs.
+                Set(actor, _loaded, packed);
+                Set(actor, _skin, textures);
+            }
         }
     }
 }

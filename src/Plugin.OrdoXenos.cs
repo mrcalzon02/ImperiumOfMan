@@ -93,20 +93,33 @@ namespace ImperiumOfMan
         [HarmonyPatch(typeof(Control_stage1), "SpawnMonsters")]
         private static class PhobosQuarantineCounterattack
         {
-            private static bool Prepare() => LegacyCounterattackMethod() != null &&
-                AccessTools.Field(typeof(Control_stage1), "_debugData") != null;
-
-            private static MethodInfo LegacyCounterattackMethod()
+            private static bool Prepare()
             {
-                var debug = AccessTools.TypeByName("MGSC.DungeonGeneratedDebugData");
-                if (debug == null) return null;
+                var method = CounterattackMethod();
+                var field = AccessTools.Field(typeof(Control_stage1), "_debugData");
+                return method != null && field != null && field.FieldType == method.GetParameters()[4].ParameterType &&
+                    NativeHookContract.TryValidate(typeof(Control_stage1), "SpawnMonsters", typeof(void),
+                        typeof(PhobosQuarantineCounterattack), out _, out _);
+            }
+
+            private static MethodInfo CounterattackMethod()
+            {
+                // Stable and beta both expose this spawn operation; beta uses
+                // DebugData and adds optional controls. Use their native defaults.
+                Type[] prefix = { typeof(Mercenaries), typeof(PerkFactory), typeof(Difficulty), typeof(TurnController),
+                    typeof(MapGrid), typeof(Creatures), typeof(RaidMetadata), typeof(CellPosition), typeof(Unit),
+                    typeof(int), typeof(int), typeof(int) };
                 var methods = typeof(SpawnSystem).GetMethods(BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic)
-                    .Where(m => m.Name == "SpawnFixedGroup" && m.GetParameters().Length == 14 &&
-                        m.GetParameters()[4].ParameterType == debug &&
-                        m.GetParameters()[10].Name == "minRadiusFromObject" &&
-                        m.GetParameters()[11].Name == "minRadiusGroup" &&
-                        m.GetParameters()[12].Name == "maxRadiusSpiral" &&
-                        m.GetParameters()[13].Name == "debugLabel").ToArray();
+                    .Where(m =>
+                    {
+                        if (m.Name != "SpawnFixedGroup" || m.ReturnType != typeof(List<Monster>)) return false;
+                        var p = m.GetParameters();
+                        return p.Length >= 14 && p[4].ParameterType.FullName is "MGSC.DungeonGeneratedDebugData" or "MGSC.DebugData" &&
+                            p.Take(13).Where((_, i) => i != 4).Select(x => x.ParameterType).SequenceEqual(prefix) &&
+                            p[10].Name == "minRadiusFromObject" && p[11].Name == "minRadiusGroup" &&
+                            p[12].Name == "maxRadiusSpiral" && p.Skip(13).All(x => x.HasDefaultValue) &&
+                            p.Skip(13).Count(x => x.Name == "debugLabel" && x.ParameterType == typeof(string)) == 1;
+                    }).ToArray();
                 return methods.Length == 1 ? methods[0] : null;
             }
 
@@ -136,12 +149,14 @@ namespace ImperiumOfMan
                 {
                     patrol.Members.RemoveRange(1, patrol.Members.Count - 1);
                 }
-                var spawn = LegacyCounterattackMethod();
+                var spawn = CounterattackMethod();
                 var debugField = AccessTools.Field(typeof(Control_stage1), "_debugData");
                 if (spawn == null || debugField == null) return;
                 object[] args = { ____mercenaries, ____perkFactory, ____difficulty, ____turnController,
                     debugField.GetValue(__instance), ____mapGrid, ____creatures, ____raidMetadata,
-                    ____creatures.Player.CreatureData.Position, patrol, 10, 0, 7, "Ordo Xenos counterattack" };
+                    ____creatures.Player.CreatureData.Position, patrol, 10, 0, 7 };
+                args = args.Concat(spawn.GetParameters().Skip(13).Select(p =>
+                    p.Name == "debugLabel" ? (object)"Ordo Xenos counterattack" : p.DefaultValue)).ToArray();
                 if (spawn.GetParameters().Where((p, i) => args[i] != null && !p.ParameterType.IsInstanceOfType(args[i])).Any())
                 {
                     Debug.LogWarning("[Cvar_ImperiumOfMan] Native optional Ordo Xenos reinforcement contract changed");
