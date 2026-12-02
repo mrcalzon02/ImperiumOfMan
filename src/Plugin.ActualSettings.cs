@@ -155,9 +155,8 @@ namespace ImperiumOfMan
             ActualNumber(page, section, prefix + "." + member, label, Get, Set, min, max, whole);
         }
 
-        private static DmgInfo CopyActualDamage(DmgInfo original) =>
-            (DmgInfo)typeof(object).GetMethod("MemberwiseClone", BindingFlags.Instance | BindingFlags.NonPublic)
-                .Invoke(original, null);
+        // Native DmgInfo is a value type in the installed Quasimorph build.
+        private static DmgInfo CopyActualDamage(DmgInfo original) => original;
 
         private static void DefineActualSettings(ItemRecord[] items, ItemProduceReceipt[] ship, BarterReceipt[] stations)
         {
@@ -168,8 +167,7 @@ namespace ImperiumOfMan
                 .OrderBy(c => c.Label, StringComparer.OrdinalIgnoreCase)).ToArray();
             var damageChoices = new[] { new ActualChoice("", "Native / ammunition") }.Concat(registered
                 .OfType<ResistRecord>().Where(r => r.ResistSheet != null).SelectMany(r => r.ResistSheet)
-                .Select(r => r.damage).Concat(registered.OfType<WeaponRecord>().Where(r => r.Damage != null)
-                .Select(r => r.Damage.damage)).Where(id => !string.IsNullOrWhiteSpace(id))
+                .Select(r => r.damage).Concat(registered.OfType<WeaponRecord>().Select(r => r.Damage.damage)).Where(id => !string.IsNullOrWhiteSpace(id))
                 .Distinct(StringComparer.Ordinal).OrderBy(id => id, StringComparer.Ordinal)
                 .Select(id => new ActualChoice(id, id))).ToArray();
 
@@ -180,7 +178,7 @@ namespace ImperiumOfMan
                 ActualMember("Items", section, key, "Base value", item, "Price", 0, 1000000);
                 if (ImperialStackCapacity(item) > 1)
                     ActualMember("Items", section, key, "Stack capacity", item, "MaxStack", 1, 999);
-                if (item is WeaponRecord weapon && weapon.Damage != null)
+                if (item is WeaponRecord weapon)
                 {
                     string p = "weapon." + item.Id;
                     var low = ActualNumber("Weapons", section, p + ".damage_min", "Minimum damage",
