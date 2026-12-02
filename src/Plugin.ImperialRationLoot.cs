@@ -14,9 +14,11 @@ namespace ImperiumOfMan
             raidType is RaidType.ProcMission or RaidType.StoryMission &&
             (victimFaction == ItemCategory || stationFaction == ItemCategory || campaignFaction == ItemCategory);
 
-        private static int ImperialRationsForFloor(int reachableCells) =>
-            (int)Math.Round(Math.Min(16, Math.Max(4, (reachableCells + 199) / 200)) *
-                ImperialSetting("drops.ration_quantity", 100) / 100.0, MidpointRounding.AwayFromZero);
+        private static int ImperialRationsForFloor(int reachableCells, bool dirty)
+        {
+            int band = Math.Min(16, Math.Max(4, (reachableCells + 199) / 200));
+            return ActualRationCount(band, dirty);
+        }
 
         private static readonly CellPosition[] RationAccessSteps =
             [new(0, 1), new(0, -1), new(1, 0), new(-1, 0)];
@@ -64,8 +66,8 @@ namespace ImperiumOfMan
                 var entrance = ____state.Get<Creatures>()?.Player?.CreatureData.Position ??
                     ____state.Get<MapMetadata>().LevelEntries.Select(entry => entry.Position)
                         .DefaultIfEmpty(new CellPosition(cells[0].X, cells[0].Y)).First();
-                int clean = ImperialRationsForFloor(cells.Length);
-                int dirty = (clean + 3) / 4;
+                int clean = ImperialRationsForFloor(cells.Length, false);
+                int dirty = ImperialRationsForFloor(cells.Length, true);
                 int stored = 0, loose = 0;
 
                 for (int index = 0; index < clean + dirty; index++)

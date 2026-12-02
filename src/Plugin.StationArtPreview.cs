@@ -145,8 +145,9 @@ namespace ImperiumOfMan
                     result.SetTextureScale(property, Vector2.one);
                     result.SetTextureOffset(property, Vector2.zero);
                     result.mainTexture = asset.Texture;
-                    if (result.HasProperty("_BaseColor")) result.SetColor("_BaseColor", Color.white);
-                    if (result.HasProperty("_Color")) result.SetColor("_Color", Color.white);
+                    Color tint = ActualStationTint(id);
+                    if (result.HasProperty("_BaseColor")) result.SetColor("_BaseColor", tint);
+                    if (result.HasProperty("_Color")) result.SetColor("_Color", tint);
                     if (result.HasProperty("_Metallic")) result.SetFloat("_Metallic", 0.12f);
                     if (result.HasProperty("_Smoothness")) result.SetFloat("_Smoothness", 0.18f);
                     if (result.GetTexture(property) != asset.Texture || result.mainTexture != asset.Texture)

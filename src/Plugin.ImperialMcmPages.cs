@@ -67,7 +67,7 @@ namespace ImperiumOfMan
                 Type dropdown = mcm.GetType("ModConfigMenu.Implementations.DropdownConfig", true);
                 Type textType = mcm.GetType("ModConfigMenu.Implementations.StringConfig", true);
                 Type meta = mcm.GetType("ModConfigMenu.MetaData", true);
-                foreach (var category in ImperialOptions.GroupBy(option => option.Page))
+                foreach (var category in ImperialOptions.Where(option => !IsLegacyMultiplier(option)).GroupBy(option => option.Page))
                 {
                     var groups = category.GroupBy(option => option.Section).ToArray();
                     var pages = new List<List<ImperialOption>>();
@@ -122,6 +122,7 @@ namespace ImperiumOfMan
                         }
                     }
                 }
+                RegisterActualMcmPages(mcm, valueType, listType, callbackType, register);
                 Debug.Log("[Cvar_ImperiumOfMan] MCM configuration pages registered: " + RegisteredImperiumOptionPages.Count);
             }
             catch (Exception error)

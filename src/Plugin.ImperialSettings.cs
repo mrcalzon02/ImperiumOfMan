@@ -260,6 +260,7 @@ namespace ImperiumOfMan
                     DefineImperialIngredientOptions("Workshop detail", section, "station." + receipt.Id, receipt.InputItems);
                 }
 
+                DefineActualSettings(items, ship, stations);
                 try { _imperialSavedSettings = ReadImperialSettings(); }
                 catch (Exception error)
                 {
@@ -267,6 +268,10 @@ namespace ImperiumOfMan
                     _imperialSavedSettings = new Dictionary<string, int>(StringComparer.Ordinal);
                 }
                 _imperialActiveSettings = new Dictionary<string, int>(_imperialSavedSettings, StringComparer.Ordinal);
+                // Legacy multipliers are migration inputs only. Capture their
+                // effective values once; never stack them on direct overrides.
+                if (!File.Exists(ActualSettingsPath))
+                {
                 foreach (var item in items) ApplyImperialItemSettings(item);
                 foreach (var receipt in ship)
                 {
@@ -306,6 +311,8 @@ namespace ImperiumOfMan
                         }
                     }
                 }
+                }
+                LoadActualSettings();
                 Debug.Log("[Cvar_ImperiumOfMan] Config initialized; options=" + ImperialOptions.Count +
                     "; items=" + items.Length + "; ship recipes=" + ship.Length + "; workshop recipes=" + stations.Length);
             }
