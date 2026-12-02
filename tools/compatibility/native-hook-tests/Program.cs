@@ -2,9 +2,9 @@ using System;
 using ImperiumOfMan;
 
 void Check(bool ok, string message) { if (!ok) throw new Exception(message); }
-bool Valid(Type native, string method, Type returns, Type patch)
+bool Valid(Type native, string method, Type returns, Type patch, params string[] writable)
 {
-    var result = NativeHookContract.TryValidate(native, method, returns, patch, out var original, out var reason);
+    var result = NativeHookContract.TryValidate(native, method, returns, patch, out var original, out var reason, writable);
     Check(result ? original != null && reason == null : original == null && !string.IsNullOrEmpty(reason),
         "Result must include either resolved method or precise diagnostic");
     return result;
@@ -24,7 +24,13 @@ Check(Valid(typeof(StableTarget), "Process", typeof(void), typeof(ExactInstanceP
 Check(Valid(typeof(Spawner), "Spawn", typeof(Spawned), typeof(SpawnPatch)), "native result and argument");
 Check(!Valid(typeof(ChangedSpawner), "Spawn", typeof(Spawned), typeof(SpawnPatch)), "changed return type");
 Check(!Valid(typeof(Spawner), "Spawn", typeof(Spawned), typeof(UnknownBindingPatch)), "unknown special argument");
+Check(Valid(typeof(VisualTarget), "Render", typeof(void), typeof(ActorIdPatch), "actorId"), "reviewed writable argument");
+Check(!Valid(typeof(VisualTarget), "Render", typeof(void), typeof(ActorIdPatch)), "unreviewed by-value argument rewrite rejected");
+Check(Valid(typeof(VisualTarget), "Render", typeof(void), typeof(MuzzlePatch), "____muzzle"), "reviewed writable field");
+Check(!Valid(typeof(ReadonlyVisualTarget), "Render", typeof(void), typeof(MuzzlePatch), "____muzzle"), "readonly field cannot be rewritten");
+Check(Valid(typeof(Spawner), "Spawn", typeof(Spawned), typeof(ReplaceResultPatch), "__result"), "reviewed writable result");
 Console.WriteLine("Native hook contract checks passed (15 cases).");
+Console.WriteLine("Native visual hook contract checks passed (5 additional cases).");
 
 class StableTarget { private string _hintPanel = ""; public void Process(out bool interruptProcessing) { interruptProcessing = true; } public void Hint(int inputMode) {} }
 class RenamedTarget { public void Process(out bool stop) { stop = true; } }
@@ -45,3 +51,9 @@ static class InstancePatch { private static void Postfix(ChangedTarget __instanc
 static class ExactInstancePatch { private static void Postfix(StableTarget __instance) {} }
 static class SpawnPatch { private static void Postfix(string mobClassId, Spawned __result) {} }
 static class UnknownBindingPatch { private static void Postfix(int __unknown) {} }
+
+class VisualTarget { private string _muzzle = ""; public void Render(string actorId) {} }
+class ReadonlyVisualTarget { private readonly string _muzzle = ""; public void Render(string actorId) {} }
+static class ActorIdPatch { private static void Prefix(ref string actorId) {} }
+static class MuzzlePatch { private static bool Prefix(ref string ____muzzle) => true; }
+static class ReplaceResultPatch { private static void Postfix(ref Spawned __result) {} }

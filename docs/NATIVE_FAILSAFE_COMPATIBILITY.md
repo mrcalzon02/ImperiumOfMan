@@ -38,3 +38,15 @@ for a group whose preflight fails. Verify owner membership after each patch.
 The portable regression executable under tools/compatibility/native-hook-tests
 covers 15 legacy and deliberately changed contracts. A passing fixture test is
 not native beta gameplay acceptance.
+
+## Optional custom visuals
+
+Saved-deployable actor identity and integral machine emitters have independent
+optional Harmony owners. Writable native arguments/results/fields are accepted
+only for explicitly reviewed bindings, with exact element types and mutable
+fields. Five additional fixtures cover this contract. If a legacy custom mesh
+or its native emitter hook is unavailable, register the untouched donor clone
+under the existing actor ID. Visual generation errors are isolated before
+registration, rather than aborting faction, machine or campaign content.
+Native custom Unity 6 visual resources still require an implementation and
+headed proof. These guards do not claim to repair the new visual format.

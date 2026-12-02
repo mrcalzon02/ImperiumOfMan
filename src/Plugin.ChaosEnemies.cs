@@ -80,7 +80,21 @@ namespace ImperiumOfMan
                 var template = (ActorDescriptor)actorDonor.ContentDescriptor;
                 var actor = Object.Instantiate(template);
                 actor.name = enemy.Actor;
-                ApplyChaosActorModel(enemy, actor, template);
+                try
+                {
+                    ApplyChaosActorModel(enemy, actor, template);
+                }
+                catch (Exception error)
+                {
+                    // The model is optional; preserve the enemy's registered
+                    // body, combat data and actor identity even when custom art
+                    // cannot be applied to this native engine.
+                    Object.Destroy(actor);
+                    actor = Object.Instantiate(template);
+                    actor.name = enemy.Actor;
+                    Debug.LogWarning("[Cvar_ImperiumOfMan] Custom Chaos visuals unavailable for " +
+                        enemy.Id + ": " + error.GetType().Name + " " + error.Message);
+                }
                 actor._putCorpse = true;
                 actor._deathDissolveEffect = false;
                 StageRecord(Data.Actors, enemy.Actor, new ActorRecord { Id = enemy.Actor, ContentDescriptor = actor, Gender = Gender.None });

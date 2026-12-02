@@ -21,14 +21,35 @@ namespace ImperiumOfMan
             actor.name = actorId;
             // Keep the registered actor ID even when the installed game uses
             // a different animation format. The donor remains renderable.
-            if (!LegacyActorFrames.TryRead(donor, out var native))
+            if (_nativeMachineEmitterReady && LegacyActorFrames.TryRead(donor, out var native))
             {
-                StageRecord(Data.Actors, actorId, new ActorRecord { Id = actorId, ContentDescriptor = actor, Gender = Gender.None });
-                StageDescriptor("actors", actorId, actor);
-                MachineActorsByRole.Add(id + "_ally", actorId);
-                Debug.LogWarning("[Cvar_ImperiumOfMan] Native donor model retained for " + actorId);
-                return actorId;
+                try
+                {
+                    ApplyLegacyMachineWorldModel(id, actorId, actor, donor, weapon, native);
+                }
+                catch (Exception error)
+                {
+                    // This is visual-only work, before either descriptor is
+                    // registered. Discard the incomplete clone; the untouched
+                    // native donor is the safe fallback, never a missing actor.
+                    Object.Destroy(actor);
+                    actor = Object.Instantiate(donor);
+                    actor.name = actorId;
+                    Debug.LogWarning("[Cvar_ImperiumOfMan] Custom machine visuals unavailable for " +
+                        actorId + ": " + error.GetType().Name + " " + error.Message);
+                }
             }
+            if (!MachineVisuals.ContainsKey(actor))
+                Debug.LogWarning("[Cvar_ImperiumOfMan] Native donor model retained for " + actorId);
+            StageRecord(Data.Actors, actorId, new ActorRecord { Id = actorId, ContentDescriptor = actor, Gender = Gender.None });
+            StageDescriptor("actors", actorId, actor);
+            MachineActorsByRole.Add(id + "_ally", actorId);
+            return actorId;
+        }
+
+        private static void ApplyLegacyMachineWorldModel(string id, string actorId, ActorDescriptor actor,
+            ActorDescriptor donor, string weapon, LegacyActorFrames native)
+        {
             var (points, uv, triangles) = ReadEmbeddedMesh(actorId);
             var animations = native.Animations;
             var idle = native.MeshAt(animations[AnimationType.Idle], 0);
@@ -65,11 +86,7 @@ namespace ImperiumOfMan
             var generated = BuildMachineAnimations(actorId, id, native, animations, idle, fitted, uv, triangles);
             native.Assign(actor, generated, native.Skin.Select(_ => (Texture)texture).ToList());
             actor._activityStatusY = Mathf.Max(donor.ActivityStatusY, origin.y + authored.size.y * scale + 0.03f);
-            StageRecord(Data.Actors, actorId, new ActorRecord { Id = actorId, ContentDescriptor = actor, Gender = Gender.None });
-            StageDescriptor("actors", actorId, actor);
             MachineVisuals.Add(actor, (weapon, Fit(muzzle)));
-            MachineActorsByRole.Add(id + "_ally", actorId);
-            return actorId;
         }
 
         private static object BuildMachineAnimations(string actorId, string id, LegacyActorFrames native,
@@ -146,6 +163,7 @@ namespace ImperiumOfMan
         {
             private static void Prefix(Transform rootMotionBone, ref string actorId)
             {
+                if (!_nativeActorIdentityReady) return;
                 var data = rootMotionBone == null ? null : rootMotionBone.GetComponent<Monster>()?.CreatureData;
                 if (data != null && MachineActorsByRole.TryGetValue(data.MobClassId, out var deployedActor))
                 {
@@ -160,7 +178,7 @@ namespace ImperiumOfMan
             private static bool Prefix(string id, Creature3dView __instance, ActorDescriptor ____descriptor,
                 MeshRenderer ____meshRenderer, ref Transform ____muzzleTransform, bool ____isCorpse)
             {
-                if (!MachineVisuals.TryGetValue(____descriptor, out var machine) || id != machine.Weapon)
+                if (!_nativeMachineEmitterReady || !MachineVisuals.TryGetValue(____descriptor, out var machine) || id != machine.Weapon)
                 {
                     return true;
                 }

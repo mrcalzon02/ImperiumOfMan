@@ -13,7 +13,7 @@ namespace ImperiumOfMan
             BindingFlags.Instance | BindingFlags.Static | BindingFlags.DeclaredOnly;
 
         internal static bool TryValidate(Type target, string name, Type returnType, Type patch,
-            out MethodInfo original, out string reason)
+            out MethodInfo original, out string reason, params string[] writableValueBindings)
         {
             original = null;
             reason = null;
@@ -51,13 +51,18 @@ namespace ImperiumOfMan
                 {
                     string key = parameter.Name;
                     Type expected = null;
+                    bool writableValue = false;
                     if (key == "__instance")
                     {
                         if (!candidate.IsStatic) expected = target;
                     }
                     else if (key == "__result")
                     {
-                        if (candidate.ReturnType != typeof(void)) expected = candidate.ReturnType;
+                        if (candidate.ReturnType != typeof(void))
+                        {
+                            expected = candidate.ReturnType;
+                            writableValue = !expected.IsByRef;
+                        }
                     }
                     else if (key != null && key.StartsWith("___", StringComparison.Ordinal))
                     {
@@ -65,12 +70,22 @@ namespace ImperiumOfMan
                         // ____hintPanel means the native field "_hintPanel".
                         var field = FindInstanceField(target, key.Substring(3));
                         expected = field?.FieldType;
+                        writableValue = field != null && !field.IsInitOnly && !field.IsLiteral;
                     }
                     else if (key != null && !key.StartsWith("__", StringComparison.Ordinal))
                     {
-                        expected = parameters.SingleOrDefault(p => p.Name == key)?.ParameterType;
+                        var nativeParameter = parameters.SingleOrDefault(p => p.Name == key);
+                        expected = nativeParameter?.ParameterType;
+                        writableValue = nativeParameter != null && !nativeParameter.IsIn && !expected.IsByRef;
                     }
-                    if (expected == null || expected != parameter.ParameterType)
+                    // Harmony can inject a writable reference to a native by-value
+                    // argument, result or field. Permit only explicitly reviewed
+                    // injection names, not arbitrary signature drift.
+                    bool reviewedWrite = expected != null && writableValue &&
+                        writableValueBindings != null && writableValueBindings.Contains(key) &&
+                        parameter.ParameterType.IsByRef &&
+                        parameter.ParameterType.GetElementType() == expected;
+                    if (expected == null || (expected != parameter.ParameterType && !reviewedWrite))
                     {
                         reason = "Missing or changed native binding " + hook.Name + "." + key +
                             " (native=" + (expected?.FullName ?? "missing") +
