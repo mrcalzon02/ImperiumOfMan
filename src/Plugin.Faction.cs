@@ -86,7 +86,11 @@ namespace ImperiumOfMan
             RegisterEquippedRole(id, donorId, name, ItemCategory, loadout);
 
         private static MobClassRecord RegisterEquippedRole(string id, string donorId, string name,
-            string factionCategory, params string[] loadout)
+            string factionCategory, params string[] loadout) =>
+            RegisterEquippedRoleWithAi(id, donorId, name, factionCategory, null, loadout);
+
+        private static MobClassRecord RegisterEquippedRoleWithAi(string id, string donorId, string name,
+            string factionCategory, Action<AiPresetRecord> configureAi, params string[] loadout)
         {
             var donor = Data.MobClasses.GetRecord(donorId)
                 ?? throw new InvalidOperationException("Combat role " + id + " requires donor " + donorId);
@@ -102,6 +106,7 @@ namespace ImperiumOfMan
             role.Boots = [];
             role.AdditItemClasses = [];
             role.GrantedItems = [.. loadout];
+            RegisterRoleAiPreset(role, donor, configureAi);
             StageRecord(Data.MobClasses, id, role);
             Registrations.Add(() => TranslationPatch.AddRole(id, name));
             return role;

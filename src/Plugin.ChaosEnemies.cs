@@ -121,16 +121,10 @@ namespace ImperiumOfMan
                 StageRecord(Data.BodyTypes, body.Id, body);
 
                 string[] weapons = enemy.Weapon == null ? [] : [RegisterChaosIntegralGun(enemy)];
-                var role = RegisterEquippedRole(enemy.Id, enemy.Role, enemy.Name, ChaosFaction, weapons);
+                var role = RegisterEquippedRoleWithAi(enemy.Id, enemy.Role, enemy.Name, ChaosFaction,
+                    ai => ConfigureChaosRoleAi(ai, enemy.Id), weapons);
                 role.BodyTypes = [body.Id];
                 role.PortraitId = enemy.Id + "_portrait";
-                var ai = (AiPresetRecord)CloneRecordMethod.Invoke(Data.AiPresets.GetRecord(role.AiPresetId), null);
-                ai.Id = enemy.Id + "_ai";
-                ai.SomniaBehave = SomniaBehave.Ignore;
-                ai.PeriodicallySleeps = false;
-                if (enemy.Id is ChaosPrince or ChaosFinale) ai.MaxAttacksPercent = 0.55f;
-                StageRecord(Data.AiPresets, ai.Id, ai);
-                role.AiPresetId = ai.Id;
                 role.HealthMod = 0;
                 role.ActionPointsMod = 0;
                 role.DodgeMod = enemy.Id == ChaosItemPrefix + "warp_talon" ? 0.12f : 0;
