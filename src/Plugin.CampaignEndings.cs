@@ -163,12 +163,28 @@ namespace ImperiumOfMan
             }
         }
 
-        [HarmonyPatch(typeof(SpawnSystem), nameof(SpawnSystem.SpawnMonsters),
-            [typeof(Mercenaries), typeof(Statistics), typeof(Difficulty), typeof(TurnController),
-                typeof(DungeonGeneratedDebugData), typeof(MapGrid), typeof(Creatures), typeof(RaidMetadata), typeof(PerkFactory),
-                typeof(string), typeof(Faction), typeof(Mission), typeof(float), typeof(int), typeof(bool), typeof(string)])]
+        [HarmonyPatch]
         private static class UseFringeCounterattackGarrison
         {
+            private static MethodBase Resolve()
+            {
+                // Stable includes DungeonGeneratedDebugData; the beta may omit
+                // it. Require exact remaining types, names and a unique match.
+                Type[] expected = { typeof(Mercenaries), typeof(Statistics), typeof(Difficulty), typeof(TurnController),
+                    typeof(MapGrid), typeof(Creatures), typeof(RaidMetadata), typeof(PerkFactory), typeof(string),
+                    typeof(Faction), typeof(Mission), typeof(float), typeof(int), typeof(bool), typeof(string) };
+                var matches = typeof(SpawnSystem).GetMethods(BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic)
+                    .Where(m => m.Name == "SpawnMonsters" &&
+                        m.GetParameters().Where(p => p.ParameterType.FullName != "MGSC.DungeonGeneratedDebugData")
+                            .Select(p => p.ParameterType).SequenceEqual(expected) &&
+                        m.GetParameters().Any(p => p.Name == "biomeId" && p.ParameterType == typeof(string)) &&
+                        m.GetParameters().Any(p => p.Name == "faction" && p.ParameterType == typeof(Faction)) &&
+                        m.GetParameters().Any(p => p.Name == "mission" && p.ParameterType == typeof(Mission))).ToArray();
+                return matches.Length == 1 ? matches[0] : null;
+            }
+
+            private static bool Prepare() => Resolve() != null;
+            private static MethodBase TargetMethod() => Resolve();
             private static void Prefix(Mission mission, Faction faction, ref string biomeId)
             {
                 if (mission?.IsStoryMission == true && CampaignQuests.TryGetValue(mission.StoryId, out var quest) &&

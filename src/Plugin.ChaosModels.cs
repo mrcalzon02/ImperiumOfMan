@@ -11,9 +11,13 @@ namespace ImperiumOfMan
     {
         private static void ApplyChaosActorModel(ChaosEnemy enemy, ActorDescriptor actor, ActorDescriptor template)
         {
-            var templateMesh = template.LoadedMesh;
-            var animations = templateMesh.GripAnimationMeshes[HandsGrip.BareHands];
-            Mesh reference = animations[AnimationType.Idle][0].FrameMesh;
+            if (!LegacyActorFrames.TryRead(template, out var templateMesh))
+            {
+                Debug.LogWarning("[Cvar_ImperiumOfMan] Native donor model retained for " + enemy.Id);
+                return;
+            }
+            var animations = templateMesh.Animations;
+            Mesh reference = templateMesh.MeshAt(animations[AnimationType.Idle], 0);
             var (points, uv, triangles) = ReadEmbeddedMesh(enemy.Id);
             bool daemonEngine = enemy.Body == "mars_cyborg";
             if (!daemonEngine)
@@ -53,19 +57,17 @@ namespace ImperiumOfMan
 
             var referencePoints = reference.vertices;
             var mappings = points.Select(point => NearestPoseVertex(referencePoints, point)).ToArray();
-            var packed = new PackedActorMesh { BonesIds = templateMesh.BonesIds };
-            var customAnimations = new Dictionary<AnimationType, MeshFrameData[]>();
-            packed.GripAnimationMeshes.Add(HandsGrip.BareHands, customAnimations);
+            var packed = templateMesh.CreatePacked(out var customAnimations);
             foreach (var entry in animations)
             {
                 var animation = entry.Key;
                 var frames = entry.Value;
-                var customFrames = new MeshFrameData[frames.Length];
+                var customFrames = templateMesh.NewFrames(frames);
                 for (int i = 0; i < frames.Length; i++)
                 {
-                    var frame = frames[i];
+                    var frame = frames.GetValue(i);
                     float fall = (float)i / Math.Max(1, frames.Length - 1);
-                    Mesh bodyFrame = animation == AnimationType.Death ? reference : frame.FrameMesh;
+                    Mesh bodyFrame = animation == AnimationType.Death ? reference : templateMesh.MeshAt(frames, i);
                     var bodyPose = ReshapeChaosDonor(enemy, bodyFrame.vertices, native, nativeFeet, height);
                     var bodyUv = bodyFrame.uv;
                     var bodyTriangles = bodyFrame.triangles;
@@ -91,14 +93,14 @@ namespace ImperiumOfMan
                     mesh.RecalculateNormals();
                     mesh.RecalculateBounds();
                     mesh.UploadMeshData(markNoLongerReadable: true);
-                    customFrames[i] = new MeshFrameData { FrameMesh = mesh, BonePositions = frame.BonePositions };
+                    customFrames.SetValue(templateMesh.CreateFrame(frame, mesh), i);
                 }
                 customAnimations.Add(animation, customFrames);
             }
 
+            templateMesh.Assign(actor, packed);
             actor._skin = [skin];
             actor._activityStatusY = Mathf.Max(actor._activityStatusY, height + 0.03f);
-            actor.LoadedMesh = packed;
         }
 
         private static Texture2D MakeChaosActorSkin(Texture donor, Texture2D attachment, out Rect donorRegion, out Rect attachmentRegion)

@@ -19,10 +19,19 @@ namespace ImperiumOfMan
             var donor = (ActorDescriptor)Data.Actors.GetRecord(donorId).ContentDescriptor;
             var actor = Object.Instantiate(donor);
             actor.name = actorId;
+            // Keep the registered actor ID even when the installed game uses
+            // a different animation format. The donor remains renderable.
+            if (!LegacyActorFrames.TryRead(donor, out var native))
+            {
+                StageRecord(Data.Actors, actorId, new ActorRecord { Id = actorId, ContentDescriptor = actor, Gender = Gender.None });
+                StageDescriptor("actors", actorId, actor);
+                MachineActorsByRole.Add(id + "_ally", actorId);
+                Debug.LogWarning("[Cvar_ImperiumOfMan] Native donor model retained for " + actorId);
+                return actorId;
+            }
             var (points, uv, triangles) = ReadEmbeddedMesh(actorId);
-            var native = donor.LoadedMesh;
-            var animations = native.GripAnimationMeshes[HandsGrip.BareHands];
-            var idle = animations[AnimationType.Idle][0].FrameMesh;
+            var animations = native.Animations;
+            var idle = native.MeshAt(animations[AnimationType.Idle], 0);
             Bounds authored = new(points[0], Vector3.zero);
             foreach (var point in points)
             {
@@ -53,8 +62,9 @@ namespace ImperiumOfMan
             };
 
             var texture = ReadItemSprite(actorId + "_model", null).texture;
+            var generated = BuildMachineAnimations(actorId, id, native, animations, idle, fitted, uv, triangles);
+            native.Assign(actor, generated);
             actor._skin = donor.Skin.Select(_ => (Texture)texture).ToList();
-            actor.LoadedMesh = BuildMachineAnimations(actorId, id, native, animations, idle, fitted, uv, triangles);
             actor._activityStatusY = Mathf.Max(donor.ActivityStatusY, origin.y + authored.size.y * scale + 0.03f);
             StageRecord(Data.Actors, actorId, new ActorRecord { Id = actorId, ContentDescriptor = actor, Gender = Gender.None });
             StageDescriptor("actors", actorId, actor);
@@ -63,28 +73,26 @@ namespace ImperiumOfMan
             return actorId;
         }
 
-        private static PackedActorMesh BuildMachineAnimations(string actorId, string id, PackedActorMesh native,
-            Dictionary<AnimationType, MeshFrameData[]> animations, Mesh idle,
+        private static object BuildMachineAnimations(string actorId, string id, LegacyActorFrames native,
+            Dictionary<AnimationType, Array> animations, Mesh idle,
             Vector3[] points, Vector2[] uv, int[] triangles)
         {
-            var packed = new PackedActorMesh { BonesIds = native.BonesIds };
-            var custom = new Dictionary<AnimationType, MeshFrameData[]>();
-            packed.GripAnimationMeshes.Add(HandsGrip.BareHands, custom);
+            var packed = native.CreatePacked(out var custom);
             var atRest = MachineMesh(actorId + "_rest", points, uv, triangles);
             var idleVertices = idle.vertices;
             int hullAnchor = NearestPoseVertex(idleVertices, idle.bounds.center);
             foreach (var pair in animations)
             {
-                var frames = new MeshFrameData[pair.Value.Length];
+                var frames = native.NewFrames(pair.Value);
                 custom.Add(pair.Key, frames);
                 for (int i = 0; i < frames.Length; i++)
                 {
-                    var original = pair.Value[i];
+                    var original = pair.Value.GetValue(i);
                     Mesh mesh = atRest;
                     if (id == SurveyDrone || pair.Key == AnimationType.Death || pair.Key == AnimationType.Walk &&
                         (id == BorehandDroid || id == ConciergeDroid))
                     {
-                        var nativePose = id == SurveyDrone ? original.FrameMesh.vertices : idleVertices;
+                        var nativePose = id == SurveyDrone ? native.MeshAt(pair.Value, i).vertices : idleVertices;
                         float bob = hullAnchor < nativePose.Length
                             ? Mathf.Clamp(nativePose[hullAnchor].y - idleVertices[hullAnchor].y, -0.04f, 0.04f)
                             : 0f;
@@ -119,7 +127,7 @@ namespace ImperiumOfMan
                         }
                         mesh = MachineMesh($"{actorId}_{pair.Key}_{i}", moved, uv, triangles);
                     }
-                    frames[i] = new MeshFrameData { FrameMesh = mesh, BonePositions = original.BonePositions };
+                    frames.SetValue(native.CreateFrame(original, mesh), i);
                 }
             }
             return packed;

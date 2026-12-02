@@ -1,4 +1,8 @@
+using System;
 using System.Collections.Generic;
+using System.Linq;
+using System.Reflection;
+using UnityEngine;
 using HarmonyLib;
 using MGSC;
 
@@ -89,10 +93,27 @@ namespace ImperiumOfMan
         [HarmonyPatch(typeof(Control_stage1), "SpawnMonsters")]
         private static class PhobosQuarantineCounterattack
         {
-            private static void Postfix(int wave, MapObstacle objective, RaidMetadata ____raidMetadata,
+            private static bool Prepare() => LegacyCounterattackMethod() != null &&
+                AccessTools.Field(typeof(Control_stage1), "_debugData") != null;
+
+            private static MethodInfo LegacyCounterattackMethod()
+            {
+                var debug = AccessTools.TypeByName("MGSC.DungeonGeneratedDebugData");
+                if (debug == null) return null;
+                var methods = typeof(SpawnSystem).GetMethods(BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic)
+                    .Where(m => m.Name == "SpawnFixedGroup" && m.GetParameters().Length == 14 &&
+                        m.GetParameters()[4].ParameterType == debug &&
+                        m.GetParameters()[10].Name == "minRadiusFromObject" &&
+                        m.GetParameters()[11].Name == "minRadiusGroup" &&
+                        m.GetParameters()[12].Name == "maxRadiusSpiral" &&
+                        m.GetParameters()[13].Name == "debugLabel").ToArray();
+                return methods.Length == 1 ? methods[0] : null;
+            }
+
+            private static void Postfix(Control_stage1 __instance, int wave, MapObstacle objective, RaidMetadata ____raidMetadata,
                 Missions ____missions, LocationMetadata ____locationMetadata, Stations ____stations, Factions ____factions,
                 Mercenaries ____mercenaries, PerkFactory ____perkFactory, Statistics ____statistics, Difficulty ____difficulty,
-                TurnController ____turnController, DungeonGeneratedDebugData ____debugData, MapGrid ____mapGrid, Creatures ____creatures)
+                TurnController ____turnController, MapGrid ____mapGrid, Creatures ____creatures)
             {
                 if (wave != 1 || !____raidMetadata.IsReversedMission || ____raidMetadata.StationId != PhobosStation)
                 {
@@ -115,13 +136,25 @@ namespace ImperiumOfMan
                 {
                     patrol.Members.RemoveRange(1, patrol.Members.Count - 1);
                 }
-                var monsters = SpawnSystem.SpawnFixedGroup(____mercenaries, ____perkFactory, ____difficulty, ____turnController,
-                    ____debugData, ____mapGrid, ____creatures, ____raidMetadata, ____creatures.Player.CreatureData.Position,
-                    patrol, minRadiusFromObject: 10, minRadiusGroup: 0, maxRadiusSpiral: 7, debugLabel: "Ordo Xenos counterattack");
-                foreach (var monster in monsters)
+                var spawn = LegacyCounterattackMethod();
+                var debugField = AccessTools.Field(typeof(Control_stage1), "_debugData");
+                if (spawn == null || debugField == null) return;
+                object[] args = { ____mercenaries, ____perkFactory, ____difficulty, ____turnController,
+                    debugField.GetValue(__instance), ____mapGrid, ____creatures, ____raidMetadata,
+                    ____creatures.Player.CreatureData.Position, patrol, 10, 0, 7, "Ordo Xenos counterattack" };
+                if (spawn.GetParameters().Where((p, i) => args[i] != null && !p.ParameterType.IsInstanceOfType(args[i])).Any())
                 {
-                    monster.Behaviour.SelectTarget(objective);
+                    Debug.LogWarning("[Cvar_ImperiumOfMan] Native optional Ordo Xenos reinforcement contract changed");
+                    return;
                 }
+                // Invoke once only: an exception may occur after a native spawn.
+                if (spawn.Invoke(null, args) is System.Collections.IEnumerable monsters)
+                    foreach (object monster in monsters)
+                    {
+                        var behavior = ReadBehaviorMember(monster, FindBehaviorMember(monster.GetType(), "Behaviour"));
+                        var select = behavior == null ? null : AccessTools.Method(behavior.GetType(), "SelectTarget", new[] { typeof(MapObstacle) });
+                        select?.Invoke(behavior, new object[] { objective });
+                    }
             }
         }
     }
