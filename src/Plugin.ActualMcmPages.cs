@@ -92,7 +92,7 @@ namespace ImperiumOfMan
             if (_actualInputPatchInstalled) return;
             try
             {
-                var type = mcm.GetType("ModConfigMenu.Components.ModConfigMenu", false);
+                var type = mcm.GetType("ModConfigMenu.ModConfigMenu", false);
                 var method = type?.GetMethod("CreateRangeControl", BindingFlags.Instance | BindingFlags.NonPublic);
                 var patch = typeof(Plugin).GetMethod(nameof(ActualNumericInput), BindingFlags.Static | BindingFlags.NonPublic);
                 if (method == null || method.ReturnType != typeof(GameObject)) return;
@@ -135,11 +135,24 @@ namespace ImperiumOfMan
                     catch (Exception e) { Debug.LogWarning("[IOM actual MCM] Focus release: " + e.Message); }
                 });
                 slider.gameObject.SetActive(false);
+                // Expand the existing manual numeric control into the space
+                // previously occupied by the slider. The actual number stays
+                // legible even for large durability or recipe quantities.
+                Transform entry = input.transform;
+                while (entry.parent != null && entry.parent != slider.transform.parent &&
+                    entry.parent != __result.transform) entry = entry.parent;
+                if (entry.parent == slider.transform.parent && entry is RectTransform rect)
+                {
+                    rect.anchorMin = Vector2.zero;
+                    rect.anchorMax = Vector2.one;
+                    rect.offsetMin = new Vector2(4, 2);
+                    rect.offsetMax = new Vector2(-4, -2);
+                }
             }
             catch (Exception e) { Debug.LogWarning("[IOM actual MCM] Native numeric fallback: " + e.Message); }
         }
 
         private static Type mcmMenuType(Assembly assembly) =>
-            assembly.GetType("ModConfigMenu.Components.ModConfigMenu", false);
+            assembly.GetType("ModConfigMenu.ModConfigMenu", false);
     }
 }
