@@ -164,7 +164,7 @@ namespace ImperiumOfMan
                 .OrderBy(obstacle => obstacle.UniqueId).FirstOrDefault();
         }
 
-        [HarmonyPatch(typeof(SelectUltimateTarget), nameof(SelectUltimateTarget.Process))]
+        [HarmonyPatch(typeof(SelectUltimateTarget), "Process")]
         private static class PreviewRaiseCorpse
         {
             private static int _lastTarget = int.MinValue;
@@ -173,8 +173,9 @@ namespace ImperiumOfMan
             private static void Postfix(SelectUltimateTarget __instance, Creatures ____creatures, HintPanel ____hintPanel,
                 int ____x, int ____y)
             {
-                var player = ____creatures.Player;
-                if (!__instance.isActiveAndEnabled || !IsRaisePact(player.CreatureData))
+                if (!_nativeCorpseHintReady) return;
+                var player = ____creatures?.Player;
+                if (player == null || !__instance.isActiveAndEnabled || !IsRaisePact(player.CreatureData))
                 {
                     _lastTarget = int.MinValue;
                     return;

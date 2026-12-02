@@ -25,7 +25,7 @@ namespace ImperiumOfMan
                 previous.gameObject.SetActive(false);
                 UnityEngine.Object.Destroy(previous.gameObject);
             }
-            if (!IsSupportRaid(state))
+            if (!_nativeSupportTargetingReady || !IsSupportRaid(state))
                 return;
             var progression = state.Get<MagnumProgression>();
             int[] mounts = AvailableMounts(progression);
@@ -57,6 +57,8 @@ namespace ImperiumOfMan
 
         private static bool ProcessShipSupportDrawerInput(ref bool interruptProcessing)
         {
+            if (!_nativeSupportTargetingReady)
+                return true;
             if (_shipSupportConsumedFrame != Time.frameCount &&
                 (_shipSupportHud == null || !_shipSupportHud.ConsumesNativeInput()))
                 return true;

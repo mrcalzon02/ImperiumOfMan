@@ -123,9 +123,10 @@ namespace ImperiumOfMan
             private static void Postfix(string mobClassId, Monster __result)
             {
                 // Native defensive AI can take cover and deploy mines. Its setting is serialized with the monster.
-                if (mobClassId == SiegeRiflemanRole || mobClassId == CombatEngineerRole)
+                if (_nativeKriegDefenseReady && __result != null &&
+                    (mobClassId == SiegeRiflemanRole || mobClassId == CombatEngineerRole))
                 {
-                    __result.Behaviour.DefenseOnly = true;
+                    SetLegacyKriegDefense(__result);
                 }
             }
         }

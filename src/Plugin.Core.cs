@@ -18,7 +18,7 @@ namespace ImperiumOfMan
         [Hook(ModHookType.BeforeBootstrap)]
         public static void BeforeConfig(IModContext context)
         {
-            new Harmony(HarmonyId).PatchAll(typeof(Plugin).Assembly);
+            InstallVersionTolerantNativePatches();
             Debug.Log("[Cvar_ImperiumOfMan] BeforeBootstrap complete.");
         }
 

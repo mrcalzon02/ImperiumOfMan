@@ -133,12 +133,15 @@ namespace ImperiumOfMan
                     {
                         label = "Deploy · " + DoorwayMachineTitle(package);
                     }
+                    if (!_nativeClassTargetingReady && entry.Action != ClassAction.Attune && entry.Action != ClassAction.Greater)
+                        label += " · unavailable";
                     entry.Button.SetStatus(label, canAct && available);
                 }
             }
         }
 
-        private static bool ClassActionReady(State state, ClassAction action) => action switch
+        private static bool ClassActionReady(State state, ClassAction action) =>
+            (action == ClassAction.Attune || action == ClassAction.Greater || _nativeClassTargetingReady) && (action switch
         {
             ClassAction.Attune => state.Get<Creatures>().Player.CreatureData.UltimatePerk == null,
             ClassAction.Greater => IsRaisePact(state.Get<Creatures>().Player.CreatureData),
@@ -148,7 +151,7 @@ namespace ImperiumOfMan
             ClassAction.Reclaim => ClassSupply(state.Get<Creatures>().Player, WreckPart) != null,
             ClassAction.Ward => !WardPlaced(state),
             _ => true
-        };
+        });
 
         private static void BeginClassAction(State state, ClassAction action)
         {
@@ -188,13 +191,13 @@ namespace ImperiumOfMan
             _ => UseEngineerAction(state, action, cell)
         };
 
-        [HarmonyPatch(typeof(SelectAbilityTarget), nameof(SelectAbilityTarget.Process))]
+        [HarmonyPatch(typeof(SelectAbilityTarget), "Process")]
         private static class ClassTargeting
         {
             private static bool Prefix(SelectAbilityTarget __instance, ref bool interruptProcessing)
             {
                 var target = _classTarget;
-                if (target?.View != __instance)
+                if (!_nativeClassTargetingReady || target?.View != __instance)
                 {
                     return true;
                 }
@@ -248,7 +251,7 @@ namespace ImperiumOfMan
         {
             private static void Postfix(SelectAbilityTarget __instance, HintPanel ____hintPanel, InputController.InputMode inputMode)
             {
-                if (_classTarget?.View != __instance)
+                if (!_nativeClassTargetingReady || _classTarget?.View != __instance)
                 {
                     return;
                 }

@@ -42,7 +42,7 @@ namespace ImperiumOfMan
         private static bool CanTargetSupport(State state)
         {
             var creatures = state.Get<Creatures>();
-            return IsSupportRaid(state) && creatures?.Player is Player player && player.IsProcessing &&
+            return _nativeSupportTargetingReady && IsSupportRaid(state) && creatures?.Player is Player player && player.IsProcessing &&
                 !player.AnyActionProcessedFlag && player.ActionPointsLeft > 0 &&
                 TurnSystem.CanProcessPlayerTurn(state.Get<TurnController>(), state.Get<TurnMetadata>(), creatures);
         }
@@ -59,7 +59,7 @@ namespace ImperiumOfMan
                 SupportAction.Fire => choice >= 0 && choice < ShipMounts.Length &&
                     progression.IsPerkPurchased(ShipMounts[choice].Id) && !HasPendingBarrage(state),
                 SupportAction.Supply => progression.IsPerkPurchased(SupplyDrop),
-                SupportAction.Troops => choice >= 0 && choice < DropSquads.Length &&
+                SupportAction.Troops => NativeAllyDeliveryAvailable() && choice >= 0 && choice < DropSquads.Length &&
                     DropSquads[choice].Tier <= ImperialSupportTech(state.Get<Factions>()) &&
                     progression.IsPerkPurchased(TroopTier(DropSquads[choice].Tier)),
                 _ => false
@@ -215,9 +215,8 @@ namespace ImperiumOfMan
                     isLeader: leader, techLevelLimit: squad.Tier, factionId: ItemCategory,
                     actAfter: creatures.Player, creatureAlliance: CreatureAlliance.PlayerAlliance);
                 ally.CreatureData.IsSummonedCreature = true;
-                ally.Behaviour.StartFollowing(creatures.Player);
-                ally.Behaviour.WaitTransferAtElevator = true;
                 ally.IsTransferable = true;
+                ConfigureLegacyAllyDelivery(ally, creatures.Player);
             }
         }
 
@@ -297,13 +296,13 @@ namespace ImperiumOfMan
             }
         }
 
-        [HarmonyPatch(typeof(SelectAbilityTarget), nameof(SelectAbilityTarget.Process))]
+        [HarmonyPatch(typeof(SelectAbilityTarget), "Process")]
         private static class TargetShipSupport
         {
             private static bool Prefix(SelectAbilityTarget __instance, ref bool interruptProcessing)
             {
                 var order = _shipTarget;
-                if (order?.View != __instance)
+                if (!_nativeSupportTargetingReady || order?.View != __instance)
                 {
                     return true;
                 }
@@ -388,7 +387,7 @@ namespace ImperiumOfMan
             private static void Postfix(SelectAbilityTarget __instance, HintPanel ____hintPanel, InputController.InputMode inputMode)
             {
                 var order = _shipTarget;
-                if (order?.View != __instance)
+                if (!_nativeSupportTargetingReady || order?.View != __instance)
                 {
                     return;
                 }

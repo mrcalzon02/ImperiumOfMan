@@ -66,7 +66,15 @@ namespace ImperiumOfMan
                 Debug.LogWarning("[Cvar_ImperiumOfMan] Changed native AI setting type: " + preset.Id + "." + member);
                 return;
             }
-            property.SetValue(preset, converted, null);
+            try
+            {
+                property.SetValue(preset, converted, null);
+            }
+            catch (TargetInvocationException error)
+            {
+                Debug.LogWarning("[Cvar_ImperiumOfMan] Native AI setting rejected: " + preset.Id + "." +
+                    member + " (" + (error.InnerException ?? error).GetType().Name + ")");
+            }
         }
     }
 }
