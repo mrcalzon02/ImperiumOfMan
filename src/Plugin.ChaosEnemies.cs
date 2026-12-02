@@ -100,6 +100,13 @@ namespace ImperiumOfMan
                 StageRecord(Data.Actors, enemy.Actor, new ActorRecord { Id = enemy.Actor, ContentDescriptor = actor, Gender = Gender.None });
                 StageDescriptor("actors", enemy.Actor, actor);
                 RegisterChaosCreaturePortrait(enemy);
+                // The native beta bestiary falls back to this localization key.
+                // Keep descriptive text independent of the beta UI and let the
+                // game's own baseline compute live stats/equipment/traits.
+                Registrations.Add(() => TranslationPatch.AddRoleDescription(enemy.Id,
+                    enemy.Name + ". " + (enemy.Weapon == null
+                        ? "A Chaos Undivided entity equipped for close combat."
+                        : "A Chaos Undivided entity with an integral ranged weapon and a natural close-combat attack.") ));
 
                 string bite = RegisterChaosNaturalWeapon(enemy);
                 var body = (BodyTypeRecord)CloneRecordMethod.Invoke(bodyDonor, null);

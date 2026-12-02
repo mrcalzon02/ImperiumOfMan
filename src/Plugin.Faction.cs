@@ -107,6 +107,7 @@ namespace ImperiumOfMan
             role.AdditItemClasses = [];
             role.GrantedItems = [.. loadout];
             RegisterRoleAiPreset(role, donor, configureAi);
+            ConfigureNativeBestiaryVisibility(role, factionCategory);
             StageRecord(Data.MobClasses, id, role);
             Registrations.Add(() => TranslationPatch.AddRole(id, name));
             return role;

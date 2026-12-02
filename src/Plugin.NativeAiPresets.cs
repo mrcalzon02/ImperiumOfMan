@@ -31,6 +31,27 @@ namespace ImperiumOfMan
             role.AiPresetId = preset.Id;
         }
 
+        // Beta CreatureSystem.GetBestiaryVisibility accepts "false" as
+        // globally visible; native unlock/kill progression still controls the
+        // actual roster. Do not force discovery or write bestiary save data.
+        private static void ConfigureNativeBestiaryVisibility(MobClassRecord role, string factionCategory)
+        {
+            if (factionCategory != ItemCategory && factionCategory != ChaosFaction) return;
+            // Player-owned utility machines are not new hostile roster entries.
+            if (role.Id.EndsWith("_ally", StringComparison.Ordinal)) return;
+            var visibility = role.GetType().GetProperty("IgnoreInBestiary", BindingFlags.Instance | BindingFlags.Public);
+            if (visibility?.CanWrite != true || visibility.PropertyType != typeof(string)) return;
+            try
+            {
+                visibility.SetValue(role, "false", null);
+            }
+            catch (Exception error)
+            {
+                Debug.LogWarning("[Cvar_ImperiumOfMan] Optional bestiary visibility unavailable for " +
+                    role.Id + ": " + error.GetType().Name);
+            }
+        }
+
         // These are the three legacy settings verified on Steam build 25651594.
         // Do not substitute guessed members for the new action-based schema:
         // when a legacy property no longer exists, preserve the donor's native

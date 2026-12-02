@@ -236,6 +236,11 @@ namespace ImperiumOfMan
             ItemTooltipIds.Add(id);
         }
 
+        internal static void AddRoleDescription(string id, string description)
+        {
+            English["monster." + id + ".desc"] = description;
+        }
+
         internal static void AddRole(string id, string name)
         {
             English["monster." + id + ".name"] = name;

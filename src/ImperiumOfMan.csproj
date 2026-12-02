@@ -1,6 +1,5 @@
 <Project Sdk="Microsoft.NET.Sdk">
     <PropertyGroup>
-        <TargetFramework>net48</TargetFramework>
         <OutputType>Library</OutputType>
         <GenerateAssemblyInfo>false</GenerateAssemblyInfo>
         <LangVersion>latest</LangVersion>
@@ -23,6 +22,11 @@
     <PropertyGroup>
         <RepositoryRoot>$([System.IO.Path]::GetFullPath('$(MSBuildProjectDirectory)\..'))</RepositoryRoot>
         <ManagedPath>$(GAME_PATH)\$(GAME_NAME)_Data\Managed\</ManagedPath>
+        <!-- Unity 6 native modules require netstandard 2.1. Use the older
+             framework for stable installations, and allow an explicit build
+             target override after runner verification of the Unity version. -->
+        <TargetFramework Condition="'$(TargetFramework)' == '' And Exists('$(ManagedPath)UnityEngine.MathematicsModule.dll') And Exists('$(ManagedPath)Unity.RenderPipelines.Universal.2D.Runtime.dll')">netstandard2.1</TargetFramework>
+        <TargetFramework Condition="'$(TargetFramework)' == ''">net48</TargetFramework>
 
         <!-- Single authoritative inputs already present at repository root. -->
         <ModManifestSource>$(RepositoryRoot)\modmanifest.json</ModManifestSource>
