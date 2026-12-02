@@ -4,7 +4,9 @@ Imperium of Man is a Warhammer 40,000 fan mod for Quasimorph. It adds the Imperi
 
 **Current Steam release — 1.1.18.** Includes the working quest graph, independent station approaches and corrected asteroid rendering. [Steam Workshop](https://steamcommunity.com/sharedfiles/filedetails/?id=3754620214) · [Player wiki](https://github.com/mrcalzon02/ImperiumOfMan/wiki)
 
-**Next update — 1.1.19 (native build passed).** Compacts all sixteen fringe asteroid destinations immediately outside Saturn's orbital region. [Patch notes](docs/releases/PATCH_NOTES_1.1.19.md) · Headed travel verification in progress. [Historical GitHub release 1.1.14](https://github.com/mrcalzon02/ImperiumOfMan/releases/tag/v1.1.14).
+**Development — 1.1.20 direct-value MCM editor.** [Patch notes](docs/releases/PATCH_NOTES_1.1.20.md). Native compilation and headed configuration verification outstanding.
+
+**Previous candidate — 1.1.19 (native build passed).** Compacts all sixteen fringe asteroid destinations immediately outside Saturn's orbital region. [Patch notes](docs/releases/PATCH_NOTES_1.1.19.md) · Headed travel verification in progress. [Historical GitHub release 1.1.14](https://github.com/mrcalzon02/ImperiumOfMan/releases/tag/v1.1.14).
 
 **1.1.11 verified native test package; in-game checks incomplete. A manual foreground step is required.** [Published source b89e159](https://github.com/mrcalzon02/ImperiumOfMan/commit/b89e15990b42d8bc4911237d5d1502fe0c283d99) adds the native menu font and framed panels, fixes compact button labels, separates processing families into branches, and gives connections more room. Recipe nodes gain icons; seven chemistry and manufacturing materials gain distinct artwork, with 21 inventory, floor and shadow sprites.
 

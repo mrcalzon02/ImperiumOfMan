@@ -32,3 +32,8 @@ Ordinary fresh Imperial/Chaos raids use the actual location owner's clean/corrup
 
 ---
 [Home](https://github.com/mrcalzon02/ImperiumOfMan/wiki/Home) · Source: [development baseline](https://github.com/mrcalzon02/ImperiumOfMan/commit/8d05cf42e7d2fdf7d4fc53ad50298d176446a843) · [docs/IMPERIUM_MCM_SETTINGS.md](https://github.com/mrcalzon02/ImperiumOfMan/blob/8d05cf42e7d2fdf7d4fc53ad50298d176446a843/docs/IMPERIUM_MCM_SETTINGS.md) · [docs/IMPERIAL_FIELD_FACILITIES.md](https://github.com/mrcalzon02/ImperiumOfMan/blob/8d05cf42e7d2fdf7d4fc53ad50298d176446a843/docs/IMPERIAL_FIELD_FACILITIES.md) · [src/Plugin.ImperialSettings.cs](https://github.com/mrcalzon02/ImperiumOfMan/blob/8d05cf42e7d2fdf7d4fc53ad50298d176446a843/src/Plugin.ImperialSettings.cs)
+
+
+## Direct values and recipe editing (1.1.20 candidate)
+
+The old individual percentage multipliers have been replaced by actual numeric controls in source. Weapon damage ranges, armor resistances by damage type, durability, item value/weight, ingredient counts, output quantities and production hours use registered game values. Recipe ingredient dropdowns select registered item IDs; choose None to remove a slot. Two extra slots allow additions. Save edits the active native recipe records without a restart. Reopen crafting/production to refresh. Equipment stats and orbital model tint changes require restart. MCM is still a main-menu feature; mid-raid editing is not included. Old multiplier settings migrate to a separate direct-value configuration file. See [patch notes](https://github.com/mrcalzon02/ImperiumOfMan/blob/main/docs/releases/PATCH_NOTES_1.1.20.md) for limitations and verification status.
