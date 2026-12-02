@@ -1,4 +1,6 @@
 using System;
+using System.Collections;
+using System.Reflection;
 using System.Collections.Generic;
 using System.Linq;
 using System.Reflection.Emit;
@@ -43,6 +45,29 @@ namespace ImperiumOfMan
         [HarmonyPatch(typeof(FogOfWar), nameof(FogOfWar.RefreshMinimap))]
         private static class SafeMinimapTileLookup
         {
+            // Harmony's Label type is supplied by Mono's mscorlib, which
+            // is not part of the netstandard2.1 reference surface. Inspect
+            // the native collection through its non-generic interface rather
+            // than introduce an incompatible framework dependency.
+            private static readonly FieldInfo LabelsField = AccessTools.Field(typeof(CodeInstruction), "labels");
+            private static readonly FieldInfo BlocksField = AccessTools.Field(typeof(CodeInstruction), "blocks");
+
+            private static bool IsUnbranched(CodeInstruction instruction)
+            {
+                // Unknown metadata means the instruction is not safe to remove.
+                // Never drop a branch destination or an exception boundary.
+                if (LabelsField == null || BlocksField == null) return false;
+                try
+                {
+                    return LabelsField.GetValue(instruction) is ICollection labels && labels.Count == 0 &&
+                        BlocksField.GetValue(instruction) is ICollection blocks && blocks.Count == 0;
+                }
+                catch (Exception)
+                {
+                    return false;
+                }
+            }
+
             private static IEnumerable<CodeInstruction> Transpiler(IEnumerable<CodeInstruction> instructions)
             {
                 var code = instructions.ToList();
@@ -63,8 +88,7 @@ namespace ImperiumOfMan
                         !Equals(code[i + 1].operand, typeof(Tile)) ||
                         (code[i + 2].opcode != OpCodes.Callvirt && code[i + 2].opcode != OpCodes.Call) ||
                         !Equals(code[i + 2].operand, getSprite)) continue;
-                    if (code[i + 1].labels.Count != 0 || code[i + 2].labels.Count != 0 ||
-                        code[i + 1].blocks.Count != 0 || code[i + 2].blocks.Count != 0)
+                    if (!IsUnbranched(code[i + 1]) || !IsUnbranched(code[i + 2]))
                     {
                         Debug.LogError("[Cvar_ImperiumOfMan] Minimap compatibility: unexpected branch in tile lookup; native method retained.");
                         return code;
