@@ -28,3 +28,13 @@ Krieg NPC behavior, and save/load. Exercise unknown native signatures to verify
 that optional groups disable and do not intercept vanilla input. Critical
 registration, missing native types, changed method bodies and Unity asset
 bundle compatibility cannot be guaranteed by reflective guards alone.
+
+## Signature preflight
+
+Before installing an optional group, every reviewed Prefix/Postfix must resolve
+one declared native method with the expected return type, instance/result
+bindings, named arguments and injected instance fields. No hooks are installed
+for a group whose preflight fails. Verify owner membership after each patch.
+The portable regression executable under tools/compatibility/native-hook-tests
+covers 15 legacy and deliberately changed contracts. A passing fixture test is
+not native beta gameplay acceptance.

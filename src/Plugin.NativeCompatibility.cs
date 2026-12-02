@@ -50,17 +50,55 @@ namespace ImperiumOfMan
                 " allyDelivery=" + NativeAllyDeliveryAvailable());
         }
 
+        private static MethodInfo ValidateOptionalNativeHook(Type patch)
+        {
+            Type target;
+            string method;
+            Type returnType = typeof(void);
+            switch (patch.Name)
+            {
+                case "TargetShipSupport":
+                case "ClassTargeting":
+                    target = typeof(SelectAbilityTarget); method = "Process"; break;
+                case "SupportTargetHint":
+                case "ClassTargetHint":
+                    target = typeof(SelectAbilityTarget); method = "OnInputModeChanged"; break;
+                case "ClearSupportTarget":
+                case "ClearClassTarget":
+                    target = typeof(SelectAbilityTarget); method = "OnDisable"; break;
+                case "ShipSupportRaidInput":
+                    target = typeof(DungeonHudScreen); method = "Process"; break;
+                case "ShipSupportDrawerInput":
+                    target = typeof(MGSC.UI); method = "Process"; break;
+                case "PreviewRaiseCorpse":
+                    target = typeof(SelectUltimateTarget); method = "Process"; break;
+                case "KriegDefensiveBehavior":
+                    target = typeof(CreatureSystem); method = "SpawnMonsterFromMobClass";
+                    returnType = typeof(Monster); break;
+                default:
+                    throw new InvalidOperationException("No reviewed contract for " + patch.Name);
+            }
+            if (!NativeHookContract.TryValidate(target, method, returnType, patch, out var original, out var reason))
+                throw new InvalidOperationException(patch.Name + ": " + reason);
+            return original;
+        }
+
         private static bool InstallOptionalPatchGroup(string feature, Type[] types, string[] names)
         {
             var owner = new Harmony(HarmonyId + ".optional." + feature);
             try
             {
-                foreach (string name in names)
+                // Validate the complete group before changing any native method.
+                // A partial success must never turn on an entry point.
+                var patches = names.Select(name => types.Single(t => t.DeclaringType == typeof(Plugin) &&
+                    t.Name == name)).ToArray();
+                var originals = patches.Select(ValidateOptionalNativeHook).ToArray();
+                for (int index = 0; index < patches.Length; index++)
                 {
-                    var type = types.Single(t => t.DeclaringType == typeof(Plugin) && t.Name == name);
-                    var patched = owner.CreateClassProcessor(type).Patch();
-                    if (patched == null || patched.Count == 0)
-                        throw new InvalidOperationException("No native hook installed for " + name);
+                    var patched = owner.CreateClassProcessor(patches[index]).Patch();
+                    if (patched == null || patched.Count == 0 ||
+                        !owner.GetPatchedMethods().Contains(originals[index]))
+                        throw new InvalidOperationException("No verified native hook installed for " + patches[index].Name);
                 }
                 return true;
             }
