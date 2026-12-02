@@ -204,15 +204,16 @@ namespace ImperiumOfMan
                     ActualMember("Armor", section, p, "Maximum durability", armor, "MaxDurability", 1, 5000);
                     foreach (string damage in damageChoices.Select(c => c.Id).Where(id => id.Length > 0))
                     {
-                        float Get() => armor.ResistSheet?.FirstOrDefault(r => r.damage == damage)?.resistPercent ?? 0f;
+                        float Get() => armor.ResistSheet == null ? 0f :
+                            armor.ResistSheet.Where(r => r.damage == damage).Select(r => r.resistPercent).FirstOrDefault();
                         void Set(double n)
                         {
                             // Preserve unrelated resistances and shared donor records.
                             var copy = (armor.ResistSheet ?? new List<DmgResist>()).Select(r => new DmgResist
                                 { damage = r.damage, resistPercent = r.resistPercent }).ToList();
-                            var row = copy.FirstOrDefault(r => r.damage == damage);
-                            if (row == null) copy.Add(new DmgResist { damage = damage, resistPercent = (float)n });
-                            else row.resistPercent = (float)n;
+                            int index = copy.FindIndex(r => r.damage == damage);
+                            var replacement = new DmgResist { damage = damage, resistPercent = (float)n };
+                            if (index < 0) copy.Add(replacement); else copy[index] = replacement;
                             armor.ResistSheet = copy;
                         }
                         ActualNumber("Armor", section, p + ".resist." + damage, damage + " resistance",
@@ -492,7 +493,7 @@ namespace ImperiumOfMan
                 // (including our batch) and duration when queued. Station
                 // orders resolve output recipes at completion instead.
                 var space = SingletonMonoBehaviour<SpaceGameMode>.Instance;
-                var stations = space != null ? space.Get<Stations>() : null;
+                var stations = space != null && space.isActiveAndEnabled ? space.Get<Stations>() : null;
                 if (stations != null)
                     foreach (var recipe in edits.Where(r => r.Station && r.OutputChanged(next, _actualActive)))
                         if (stations.Values.Any(st => st.ItemProduceOrders.Any(o => o.OrderId == recipe.Id)))

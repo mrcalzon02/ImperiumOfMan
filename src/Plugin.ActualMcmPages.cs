@@ -33,11 +33,12 @@ namespace ImperiumOfMan
             {
                 // Keep individual equipment/recipe sections together and
                 // limit the number of large ingredient selectors per page.
+                int limit = category.Key is "Recipes" or "Workshops" ? 48 : 96;
                 var pages = new List<List<ActualField>>();
                 var page = new List<ActualField>();
                 foreach (var group in category.GroupBy(f => f.Section))
                 {
-                    if (page.Count > 0 && page.Count + group.Count() > 36)
+                    if (page.Count > 0 && page.Count + group.Count() > limit)
                     { pages.Add(page); page = new List<ActualField>(); }
                     page.AddRange(group);
                 }
@@ -130,7 +131,8 @@ namespace ImperiumOfMan
                     // MCM's native manual-focus handler also re-enables the
                     // game input controller. Keep that behavior.
                     var menu = mcmMenuType(__0.GetType().Assembly);
-                    menu?.GetMethod("OnManualTextFocus", BindingFlags.Static | BindingFlags.NonPublic)?.Invoke(null, new object[] { true });
+                    try { menu?.GetMethod("OnManualTextFocus", BindingFlags.Static | BindingFlags.NonPublic)?.Invoke(null, new object[] { true }); }
+                    catch (Exception e) { Debug.LogWarning("[IOM actual MCM] Focus release: " + e.Message); }
                 });
                 slider.gameObject.SetActive(false);
             }
