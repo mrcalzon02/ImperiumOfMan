@@ -13,6 +13,7 @@ namespace ImperiumOfMan
         {
             private static void Postfix(State ____state)
             {
+                if (!NativeFloorSpawnAvailable) return;
                 var raid = ____state.Get<RaidMetadata>();
                 var location = ____state.Get<LocationMetadata>();
                 if (!_industryReady || raid.RaidType != RaidType.ProcMission || location.LocationId != "stage1")
@@ -84,7 +85,7 @@ namespace ImperiumOfMan
                         .FirstOrDefault();
                     if (fallback != null)
                     {
-                        ItemOnFloorSystem.SpawnItem(floor, grid, item, new CellPosition(fallback.X, fallback.Y));
+                        SpawnCompatibleFloorItem(floor, grid, item, new CellPosition(fallback.X, fallback.Y));
                     }
                 }
             }

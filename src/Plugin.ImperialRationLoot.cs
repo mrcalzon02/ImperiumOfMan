@@ -38,7 +38,7 @@ namespace ImperiumOfMan
         {
             private static void Postfix(State ____state, DungeonCreationResult __result)
             {
-                if (!_industryReady || __result != DungeonCreationResult.Success) return;
+                if (!NativeFloorSpawnAvailable || !_industryReady || __result != DungeonCreationResult.Success) return;
                 var raid = ____state.Get<RaidMetadata>();
                 if (raid?.RaidType is not (RaidType.ProcMission or RaidType.StoryMission)) return;
                 var mission = ____state.Get<Missions>().Get(raid);
@@ -108,7 +108,7 @@ namespace ImperiumOfMan
                     // Even a tiny floor can hold several rations at one reachable position.
                     target ??= cells[0];
                     var position = new CellPosition(target.X, target.Y);
-                    ItemOnFloorSystem.SpawnItem(floor, grid, item, position);
+                    SpawnCompatibleFloorItem(floor, grid, item, position);
                     placed.Add(position);
                     looseCells.Remove(target);
                     loose++;

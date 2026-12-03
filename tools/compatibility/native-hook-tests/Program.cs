@@ -1,5 +1,27 @@
 using System;
 using ImperiumOfMan;
+using System.IO;
+using System.Reflection.Metadata;
+using System.Reflection.PortableExecutable;
+
+if (args.Length != 0)
+{
+    if (args.Length != 1) throw new Exception("Expected one candidate DLL path.");
+    using var pe = new PEReader(File.OpenRead(args[0]));
+    var metadata = pe.GetMetadataReader();
+    int forbidden = 0;
+    foreach (var handle in metadata.MemberReferences)
+    {
+        var member = metadata.GetMemberReference(handle);
+        if (metadata.GetString(member.Name) != "SpawnItem" || member.Parent.Kind != HandleKind.TypeReference) continue;
+        var owner = metadata.GetTypeReference((TypeReferenceHandle)member.Parent);
+        if (metadata.GetString(owner.Namespace) == "MGSC" && metadata.GetString(owner.Name) == "ItemOnFloorSystem") forbidden++;
+    }
+    if (forbidden != 0) throw new Exception("Direct native floor SpawnItem MemberRefs remain: " + forbidden);
+    Console.WriteLine("Candidate floor-spawn ABI audit passed: zero direct ItemOnFloorSystem.SpawnItem MemberRefs.");
+    return;
+}
+
 
 void Check(bool ok, string message) { if (!ok) throw new Exception(message); }
 bool Valid(Type native, string method, Type returns, Type patch, params string[] writable)
@@ -31,6 +53,21 @@ Check(!Valid(typeof(ReadonlyVisualTarget), "Render", typeof(void), typeof(Muzzle
 Check(Valid(typeof(Spawner), "Spawn", typeof(Spawned), typeof(ReplaceResultPatch), "__result"), "reviewed writable result");
 Console.WriteLine("Native hook contract checks passed (15 cases).");
 Console.WriteLine("Native visual hook contract checks passed (5 additional cases).");
+var required = new[] { typeof(FloorStub), typeof(GridStub), typeof(ItemStub), typeof(PositionStub) };
+var floor = new FloorStub(); var grid = new GridStub(); var item = new ItemStub(); var pos = new PositionStub(7);
+var legacy = NativeFloorSpawnContract.Resolve(typeof(LegacyFloor), required, out var legacyReason);
+Check(legacy != null && legacyReason == null && legacy.Method.GetParameters().Length == 6, "stable floor ABI");
+legacy.Invoke(floor, grid, item, pos);
+Check(LegacyFloor.Calls == 1 && LegacyFloor.Delay == 0f && LegacyFloor.Examined && LegacyFloor.Item == item && LegacyFloor.Position.Value == 7, "stable native defaults and identity");
+var beta = NativeFloorSpawnContract.Resolve(typeof(BetaFloor), required, out var betaReason);
+Check(beta != null && betaReason == null && beta.Method.GetParameters().Length == 7, "beta floor ABI");
+beta.Invoke(floor, grid, item, pos);
+Check(BetaFloor.Calls == 1 && BetaFloor.Delay == 0.5f && !BetaFloor.First && BetaFloor.Second && BetaFloor.Item == item, "beta native defaults and identity");
+Check(NativeFloorSpawnContract.Resolve(typeof(AmbiguousFloor), required, out _) == null, "ambiguous native ABI rejected");
+Check(NativeFloorSpawnContract.Resolve(typeof(WrongReturnFloor), required, out _) == null, "wrong return type rejected");
+Check(NativeFloorSpawnContract.Resolve(typeof(RequiredTailFloor), required, out _) == null, "required unknown tail rejected");
+Check(NativeFloorSpawnContract.Resolve(typeof(MissingFloor), required, out _) == null, "missing native ABI rejected");
+Console.WriteLine("Native floor-spawn contract checks passed (8 cases).");
 
 class StableTarget { private string _hintPanel = ""; public void Process(out bool interruptProcessing) { interruptProcessing = true; } public void Hint(int inputMode) {} }
 class RenamedTarget { public void Process(out bool stop) { stop = true; } }
@@ -57,3 +94,24 @@ class ReadonlyVisualTarget { private readonly string _muzzle = ""; public void R
 static class ActorIdPatch { private static void Prefix(ref string actorId) {} }
 static class MuzzlePatch { private static bool Prefix(ref string ____muzzle) => true; }
 static class ReplaceResultPatch { private static void Postfix(ref Spawned __result) {} }
+
+class FloorStub {}
+class GridStub {}
+class ItemStub {}
+readonly record struct PositionStub(int Value);
+class LegacyFloor {
+    public static int Calls; public static float Delay; public static bool Examined; public static ItemStub Item; public static PositionStub Position;
+    public static void SpawnItem(FloorStub floor, GridStub grid, ItemStub item, PositionStub pos, float visualDelay = 0f, bool updateExamined = true) { Calls++; Delay = visualDelay; Examined = updateExamined; Item = item; Position = pos; }
+    public static ItemStub SpawnItem(FloorStub floor, GridStub grid, string id, PositionStub pos, float delay = 0f, bool randomize = true, bool examined = true) => new ItemStub();
+}
+class BetaFloor {
+    public static int Calls; public static float Delay; public static bool First, Second; public static ItemStub Item;
+    public static void SpawnItem(FloorStub floor, GridStub grid, ItemStub item, PositionStub pos, float visualDelay = 0.5f, bool first = false, bool second = true) { Calls++; Delay = visualDelay; First = first; Second = second; Item = item; }
+}
+class AmbiguousFloor {
+    public static void SpawnItem(FloorStub a, GridStub b, ItemStub c, PositionStub d, float delay = 0f, bool flag = true) {}
+    public static void SpawnItem(FloorStub a, GridStub b, ItemStub c, PositionStub d, float delay = 0f, bool flag = true, bool extra = false) {}
+}
+class WrongReturnFloor { public static int SpawnItem(FloorStub a, GridStub b, ItemStub c, PositionStub d, float delay = 0f, bool flag = true) => 1; }
+class RequiredTailFloor { public static void SpawnItem(FloorStub a, GridStub b, ItemStub c, PositionStub d, float delay, bool flag) {} }
+class MissingFloor {}

@@ -134,7 +134,8 @@ namespace ImperiumOfMan
                         label = "Deploy · " + DoorwayMachineTitle(package);
                     }
                     if ((!_nativeClassTargetingReady && entry.Action != ClassAction.Attune && entry.Action != ClassAction.Greater) ||
-                        (entry.Action == ClassAction.Recover && !NativeMachineRestoreAvailable))
+                        (entry.Action == ClassAction.Recover && (!NativeMachineRestoreAvailable || !NativeFloorSpawnAvailable)) ||
+                        (entry.Action == ClassAction.Reclaim && !NativeFloorSpawnAvailable))
                         label += " · unavailable";
                     entry.Button.SetStatus(label, canAct && available);
                 }
@@ -148,9 +149,9 @@ namespace ImperiumOfMan
             ClassAction.Greater => IsRaisePact(state.Get<Creatures>().Player.CreatureData),
             ClassAction.Sacrifice => BoundServant(state) != null,
             ClassAction.Service => ClassSupply(state.Get<Creatures>().Player, EngineerKit) is { IsUsable: true },
-            ClassAction.Recover => NativeMachineRestoreAvailable,
+            ClassAction.Recover => NativeFloorSpawnAvailable && NativeMachineRestoreAvailable,
             ClassAction.Deploy => FirstDoorwayPackage(state.Get<Creatures>().Player) != null,
-            ClassAction.Reclaim => ClassSupply(state.Get<Creatures>().Player, WreckPart) != null,
+            ClassAction.Reclaim => NativeFloorSpawnAvailable && ClassSupply(state.Get<Creatures>().Player, WreckPart) != null,
             ClassAction.Ward => !WardPlaced(state),
             _ => true
         });

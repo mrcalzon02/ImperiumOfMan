@@ -58,7 +58,7 @@ namespace ImperiumOfMan
             {
                 SupportAction.Fire => choice >= 0 && choice < ShipMounts.Length &&
                     progression.IsPerkPurchased(ShipMounts[choice].Id) && !HasPendingBarrage(state),
-                SupportAction.Supply => progression.IsPerkPurchased(SupplyDrop),
+                SupportAction.Supply => NativeFloorSpawnAvailable && progression.IsPerkPurchased(SupplyDrop),
                 SupportAction.Troops => NativeAllyDeliveryAvailable() && choice >= 0 && choice < DropSquads.Length &&
                     DropSquads[choice].Tier <= ImperialSupportTech(state.Get<Factions>()) &&
                     progression.IsPerkPurchased(TroopTier(DropSquads[choice].Tier)),
@@ -194,7 +194,7 @@ namespace ImperiumOfMan
                     storage.ExpandHeight(1);
                     if (storage.TryPutItem(item, CellPosition.Zero)) continue;
                 }
-                ItemOnFloorSystem.SpawnItem(floor, grid, item, target);
+                SpawnCompatibleFloorItem(floor, grid, item, target);
             }
         }
 

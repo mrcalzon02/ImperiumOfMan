@@ -55,7 +55,7 @@ namespace ImperiumOfMan
             Debug.Log("[Cvar_ImperiumOfMan] Native compatibility Unity=" + Application.unityVersion +
                 " support=" + _nativeSupportTargetingReady + " classTarget=" + _nativeClassTargetingReady +
                 " corpseHint=" + _nativeCorpseHintReady + " krieg=" + _nativeKriegDefenseReady +
-                " allyDelivery=" + NativeAllyDeliveryAvailable() +
+                " allyDelivery=" + NativeAllyDeliveryAvailable() + " floorSpawn=" + NativeFloorSpawnAvailable +
                 " actorIdentity=" + _nativeActorIdentityReady + " machineEmitter=" + _nativeMachineEmitterReady);
         }
 

@@ -91,11 +91,11 @@ namespace ImperiumOfMan
                 ClassAction.Service => machine != null && ClassPerkRank(player.CreatureData, FieldService) > 0 &&
                     ClassSupply(player, EngineerKit) is { IsUsable: true } kit &&
                     (!monster.CreatureData.Health.IsFull || MechanicalWound(monster, kit) != null),
-                ClassAction.Recover => NativeMachineRestoreAvailable && machine != null && ClassPerkRank(player.CreatureData, RecoverChassis) >= machine.Rank &&
+                ClassAction.Recover => NativeFloorSpawnAvailable && NativeMachineRestoreAvailable && machine != null && ClassPerkRank(player.CreatureData, RecoverChassis) >= machine.Rank &&
                     player.ActionPointsLeft >= PackCost(player) && monster.CreatureData.EffectsController.First<ConvertAllianceEffect>() == null,
                 ClassAction.Deploy => ClassPerkRank(player.CreatureData, DoorwayDeployment) > 0 && FirstDoorwayPackage(player) != null &&
                     Doorway(state, position, out _) != null && player.ActionPointsLeft >= (player.FreeInteractObstacles ? 1 : 2),
-                ClassAction.Reclaim => ClassSupply(player, WreckPart) != null && FindReclaimableWreck(state, position, out _) != null,
+                ClassAction.Reclaim => NativeFloorSpawnAvailable && ClassSupply(player, WreckPart) != null && FindReclaimableWreck(state, position, out _) != null,
                 _ => false
             };
         }
@@ -153,13 +153,13 @@ namespace ImperiumOfMan
         {
             if (!player.CreatureData.Inventory.TakeOrEquip(item))
             {
-                ItemOnFloorSystem.SpawnItem(state.Get<ItemsOnFloor>(), state.Get<MapGrid>(), item, player.CreatureData.Position);
+                SpawnCompatibleFloorItem(state.Get<ItemsOnFloor>(), state.Get<MapGrid>(), item, player.CreatureData.Position);
             }
         }
 
         private static bool PackMachine(State state, Player player, Monster monster)
         {
-            if (!NativeMachineRestoreAvailable || !RecoverableMachine(monster.CreatureData, out var machine) ||
+            if (!NativeFloorSpawnAvailable || !NativeMachineRestoreAvailable || !RecoverableMachine(monster.CreatureData, out var machine) ||
                 SingletonMonoBehaviour<ItemFactory>.Instance.CreateForInventory(machine.Recovered) is not PickupItem package)
             {
                 return false;
@@ -360,6 +360,7 @@ namespace ImperiumOfMan
 
         private static bool ReclaimWreck(State state, Player player, CellPosition position)
         {
+            if (!NativeFloorSpawnAvailable) return false;
             var corpse = FindReclaimableWreck(state, position, out var machine);
             var part = ClassSupply(player, WreckPart);
             if (corpse == null || part == null ||

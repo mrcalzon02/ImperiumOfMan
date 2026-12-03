@@ -148,6 +148,7 @@ namespace ImperiumOfMan
 
         internal static MapObstacle FindRaiseCorpse(Player player, CellPosition position)
         {
+            if (!NativeFloorSpawnAvailable) return null;
             var state = CurrentClassRaid();
             int rank = ClassPerkRank(player.CreatureData, RaiseFallen);
             var cell = state?.Get<MapGrid>().GetCell(position);
@@ -200,6 +201,8 @@ namespace ImperiumOfMan
 
         private static void DropCorpseInventory(State state, MapObstacle corpse)
         {
+            if (!NativeFloorSpawnAvailable)
+                throw new InvalidOperationException("Corpse inventory drop unavailable; corpse must not be consumed.");
             var floor = state.Get<ItemsOnFloor>();
             var grid = state.Get<MapGrid>();
             foreach (var storage in corpse.CorpseStorage.CreatureData.Inventory.AllContainers)
@@ -209,7 +212,7 @@ namespace ImperiumOfMan
                     storage.Remove(item);
                     if (!item.IsImplicit)
                     {
-                        ItemOnFloorSystem.SpawnItem(floor, grid, item, corpse.pos);
+                        SpawnCompatibleFloorItem(floor, grid, item, corpse.pos);
                     }
                 }
             }
