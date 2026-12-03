@@ -68,6 +68,15 @@ Check(NativeFloorSpawnContract.Resolve(typeof(WrongReturnFloor), required, out _
 Check(NativeFloorSpawnContract.Resolve(typeof(RequiredTailFloor), required, out _) == null, "required unknown tail rejected");
 Check(NativeFloorSpawnContract.Resolve(typeof(MissingFloor), required, out _) == null, "missing native ABI rejected");
 Console.WriteLine("Native floor-spawn contract checks passed (8 cases).");
+for (int rank = 0; rank <= 4; rank++)
+    Check(RapidDeploymentPolicy.Apply(1, rank, true) == rank + 1, "native placement range rank " + rank);
+Check(RapidDeploymentPolicy.Apply(1, 4, false) == 1, "non-machine range unchanged");
+Check(RapidDeploymentPolicy.Apply(6, 4, true) == 6, "larger native placement bonus preserved");
+Check(RapidDeploymentPolicy.Apply(1, 100, true) == 5, "range rank capped");
+Check(Valid(typeof(PlacementTargetStub), "Configure", typeof(void), typeof(PlacementRangePatchStub), "____maxRange"), "reviewed writable placement range");
+Check(!Valid(typeof(PlacementTargetStub), "Configure", typeof(void), typeof(PlacementRangePatchStub)), "unreviewed range write rejected");
+Check(!Valid(typeof(ReadonlyPlacementTargetStub), "Configure", typeof(void), typeof(PlacementRangePatchStub), "____maxRange"), "readonly range rejected");
+Console.WriteLine("Rapid deployment policy and hook checks passed (11 cases).");
 
 class StableTarget { private string _hintPanel = ""; public void Process(out bool interruptProcessing) { interruptProcessing = true; } public void Hint(int inputMode) {} }
 class RenamedTarget { public void Process(out bool stop) { stop = true; } }
@@ -115,3 +124,7 @@ class AmbiguousFloor {
 class WrongReturnFloor { public static int SpawnItem(FloorStub a, GridStub b, ItemStub c, PositionStub d, float delay = 0f, bool flag = true) => 1; }
 class RequiredTailFloor { public static void SpawnItem(FloorStub a, GridStub b, ItemStub c, PositionStub d, float delay, bool flag) {} }
 class MissingFloor {}
+
+class PlacementTargetStub { private int _maxRange; public void Configure(ItemStub item, bool isSpendTurn, bool returnToInventoryOnCancel = true) {} }
+class ReadonlyPlacementTargetStub { private readonly int _maxRange; public void Configure(ItemStub item, bool isSpendTurn, bool returnToInventoryOnCancel = true) {} }
+static class PlacementRangePatchStub { private static void Postfix(ItemStub item, ref int ____maxRange) {} }

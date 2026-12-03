@@ -19,6 +19,7 @@ namespace ImperiumOfMan
         private static bool _nativeKriegDefenseReady;
         private static bool _nativeActorIdentityReady;
         private static bool _nativeMachineEmitterReady;
+        private static bool _nativeRapidDeploymentReady;
 
         private static readonly string[] SupportTargetPatchNames =
             { "TargetShipSupport", "SupportTargetHint", "ClearSupportTarget",
@@ -29,6 +30,7 @@ namespace ImperiumOfMan
         private static readonly string[] KriegPatchNames = { "KriegDefensiveBehavior" };
         private static readonly string[] ActorIdentityPatchNames = { "RefreshSavedDeployableActor" };
         private static readonly string[] MachineEmitterPatchNames = { "UseIntegralMachineEmitter" };
+        private static readonly string[] RapidDeploymentPatchNames = { "ExtendNativePlacementRange", "AwardRapidDeploymentExperience" };
 
         private static void InstallVersionTolerantNativePatches()
         {
@@ -36,10 +38,11 @@ namespace ImperiumOfMan
             var types = assembly.GetTypes();
             var optional = new HashSet<string>(SupportTargetPatchNames.Concat(ClassTargetPatchNames)
                 .Concat(CorpseHintPatchNames).Concat(KriegPatchNames)
-                .Concat(ActorIdentityPatchNames).Concat(MachineEmitterPatchNames), StringComparer.Ordinal);
+                .Concat(ActorIdentityPatchNames).Concat(MachineEmitterPatchNames)
+                .Concat(RapidDeploymentPatchNames), StringComparer.Ordinal);
             _nativeSupportTargetingReady = _nativeClassTargetingReady =
                 _nativeCorpseHintReady = _nativeKriegDefenseReady =
-                _nativeActorIdentityReady = _nativeMachineEmitterReady = false;
+                _nativeActorIdentityReady = _nativeMachineEmitterReady = _nativeRapidDeploymentReady = false;
             var core = new Harmony(HarmonyId);
             foreach (var type in types)
             {
@@ -52,11 +55,13 @@ namespace ImperiumOfMan
             _nativeKriegDefenseReady = InstallOptionalPatchGroup("krieg-defense", types, KriegPatchNames);
             _nativeActorIdentityReady = InstallOptionalPatchGroup("actor-identity", types, ActorIdentityPatchNames);
             _nativeMachineEmitterReady = InstallOptionalPatchGroup("machine-emitter", types, MachineEmitterPatchNames);
+            _nativeRapidDeploymentReady = InstallOptionalPatchGroup("rapid-deployment", types, RapidDeploymentPatchNames);
             Debug.Log("[Cvar_ImperiumOfMan] Native compatibility Unity=" + Application.unityVersion +
                 " support=" + _nativeSupportTargetingReady + " classTarget=" + _nativeClassTargetingReady +
                 " corpseHint=" + _nativeCorpseHintReady + " krieg=" + _nativeKriegDefenseReady +
                 " allyDelivery=" + NativeAllyDeliveryAvailable() + " floorSpawn=" + NativeFloorSpawnAvailable +
-                " actorIdentity=" + _nativeActorIdentityReady + " machineEmitter=" + _nativeMachineEmitterReady);
+                " actorIdentity=" + _nativeActorIdentityReady + " machineEmitter=" + _nativeMachineEmitterReady +
+                " rapidDeployment=" + _nativeRapidDeploymentReady);
         }
 
         private static MethodInfo ValidateOptionalNativeHook(Type patch)
@@ -91,6 +96,12 @@ namespace ImperiumOfMan
                 case "UseIntegralMachineEmitter":
                     target = typeof(Creature3dView); method = "RefreshWeapon";
                     writable = new[] { "____muzzleTransform" }; break;
+                case "ExtendNativePlacementRange":
+                    target = typeof(SelectPlaceableTarget); method = "Configure";
+                    writable = new[] { "____maxRange" }; break;
+                case "AwardRapidDeploymentExperience":
+                    target = typeof(ItemInteractionSystem); method = "TryPlaceObject";
+                    returnType = typeof(bool); break;
                 default:
                     throw new InvalidOperationException("No reviewed contract for " + patch.Name);
             }

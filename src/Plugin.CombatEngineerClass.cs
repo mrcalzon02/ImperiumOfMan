@@ -67,14 +67,6 @@ namespace ImperiumOfMan
             return machine != null && creature.CreatureClass == CreatureClass.Cyborg;
         }
 
-        private static BasePickupItem FirstDoorwayPackage(Player player) => player.CreatureData.Inventory.AllContainers
-            .SelectMany(storage => storage.Items).FirstOrDefault(item => !item.Locked && !item.IsUseRestricted && EngineerMachines.Any(machine =>
-                machine.Mobile && (machine.Package == item.Id || machine.Recovered == item.Id)) &&
-                (item.Comp<ImperialRecoveredMachine>() == null || NativeMachineRestoreAvailable));
-
-        private static string DoorwayMachineTitle(BasePickupItem package) => EngineerMachines.First(machine =>
-            machine.Package == package.Id || machine.Recovered == package.Id).Title;
-
         private static bool EngineerTargetValid(State state, ClassAction action, CellPosition position)
         {
             var player = state.Get<Creatures>().Player;
@@ -93,8 +85,6 @@ namespace ImperiumOfMan
                     (!monster.CreatureData.Health.IsFull || MechanicalWound(monster, kit) != null),
                 ClassAction.Recover => NativeFloorSpawnAvailable && NativeMachineRestoreAvailable && machine != null && ClassPerkRank(player.CreatureData, RecoverChassis) >= machine.Rank &&
                     player.ActionPointsLeft >= PackCost(player) && monster.CreatureData.EffectsController.First<ConvertAllianceEffect>() == null,
-                ClassAction.Deploy => ClassPerkRank(player.CreatureData, DoorwayDeployment) > 0 && FirstDoorwayPackage(player) != null &&
-                    Doorway(state, position, out _) != null && player.ActionPointsLeft >= (player.FreeInteractObstacles ? 1 : 2),
                 ClassAction.Reclaim => NativeFloorSpawnAvailable && ClassSupply(player, WreckPart) != null && FindReclaimableWreck(state, position, out _) != null,
                 _ => false
             };
@@ -119,7 +109,6 @@ namespace ImperiumOfMan
             {
                 ClassAction.Service => ServiceMachine(state, player, monster),
                 ClassAction.Recover => PackMachine(state, player, monster),
-                ClassAction.Deploy => DeployThroughDoor(state, position),
                 ClassAction.Reclaim => ReclaimWreck(state, player, position),
                 _ => false
             };
@@ -265,62 +254,6 @@ namespace ImperiumOfMan
                 monster.CreatureData.Health.MaxValue = saved.MaxHealth;
                 monster.CreatureData.Health.Value = Math.Max(1, Math.Min(saved.Health, saved.MaxHealth));
             }
-        }
-
-        private static Door Doorway(State state, CellPosition position, out CellPosition destination)
-        {
-            var creatures = state.Get<Creatures>();
-            var origin = creatures.Player.CreatureData.Position;
-            int dx = position.X - origin.X;
-            int dy = position.Y - origin.Y;
-            destination = new CellPosition(position.X + dx, position.Y + dy);
-            var obstacle = state.Get<MapObstacles>().Get<Door>(position.X, position.Y);
-            return Math.Abs(dx) + Math.Abs(dy) == 1 && obstacle?.Door is { State: Door.DoorState.Closed } door &&
-                obstacle.ObjectiveObstacle == null && PlayerInteractionSystem.CanInteractObstacles(creatures, state.Get<Scenarios>(), obstacle, out _)
-                ? door : null;
-        }
-
-        private static bool DeployThroughDoor(State state, CellPosition position)
-        {
-            var creatures = state.Get<Creatures>();
-            var player = creatures.Player;
-            var door = Doorway(state, position, out var destination);
-            var package = FirstDoorwayPackage(player);
-            if (door == null || package == null)
-            {
-                return false;
-            }
-            PlayerInteractionSystem.OpenTheDoor(creatures, state.Get<Scenarios>(), state.Get<TurnMetadata>(), door);
-            if (door.State != Door.DoorState.Opened)
-            {
-                return false;
-            }
-            var grid = state.Get<MapGrid>();
-            var cell = grid.GetCell(destination);
-            if (cell == null || !cell.isSeen || !cell.IsExplored || cell.IsDoor ||
-                !ItemInteractionSystem.CanPlaceObject(grid, creatures, state.Get<MapEntities>(), destination))
-            {
-                return true; // The door opened normally. Keep the package and the door action cost.
-            }
-            var perks = state.Get<PerkFactory>();
-            if (!ItemInteractionSystem.TryPlaceObject(state.Get<Mercenaries>(), perks, state.Get<Difficulty>(), creatures,
-                    state.Get<RaidMetadata>(), state.Get<TurnController>(), state.Get<MapEntities>(), state.Get<MapObstacles>(),
-                    player, package, destination, playSounds: true))
-            {
-                return true;
-            }
-            if (creatures.GetCreature(destination.X, destination.Y) is Monster monster &&
-                monster.Behaviour.TryGetTimer(AITimerType.Loading, out var timer) && timer is LoadingAITimer loading)
-            {
-                loading.LoadingTurns = Math.Max(0, loading.LoadingTurns - (ClassPerkRank(player.CreatureData, DoorwayDeployment) - 1));
-            }
-            if (package.Record<PlaceableDeviceRecord>().ApplyTurretBonus)
-            {
-                player.RaisePerkAction(PerkLevelUpActionType.PlaceTurret);
-            }
-            AwardClassPerk(player, perks, DoorwayDeployment);
-            SpendClassAction(state, player.FreeInteractObstacles ? 1 : 2);
-            return true;
         }
 
         private static MapObstacle FindReclaimableWreck(State state, CellPosition position, out EngineerMachine machine)

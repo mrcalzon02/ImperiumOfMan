@@ -8,7 +8,7 @@ namespace ImperiumOfMan
 {
     public static partial class Plugin
     {
-        private enum ClassAction { Attune, Greater, Sacrifice, Service, Recover, Deploy, Reclaim, Ward }
+        private enum ClassAction { Attune, Greater, Sacrifice, Service, Recover, Reclaim, Ward }
 
         private static readonly (ClassAction Action, string Perk, string Label)[] ClassActions =
         [
@@ -17,7 +17,6 @@ namespace ImperiumOfMan
             (ClassAction.Sacrifice, SacrificialRelease, "Sacrificial Release"),
             (ClassAction.Service, FieldService, "Field Service"),
             (ClassAction.Recover, RecoverChassis, "Recover Chassis"),
-            (ClassAction.Deploy, DoorwayDeployment, "Doorway Deployment"),
             (ClassAction.Reclaim, WreckReclamation, "Wreck Reclamation"),
             (ClassAction.Ward, VigilWard, "Vigil Ward")
         ];
@@ -129,10 +128,6 @@ namespace ImperiumOfMan
                     {
                         label = IsRaisePact(player.CreatureData) ? "Raise the Fallen attuned" : "Pact slot occupied";
                     }
-                    if (entry.Action == ClassAction.Deploy && FirstDoorwayPackage(player) is { } package)
-                    {
-                        label = "Deploy · " + DoorwayMachineTitle(package);
-                    }
                     if ((!_nativeClassTargetingReady && entry.Action != ClassAction.Attune && entry.Action != ClassAction.Greater) ||
                         (entry.Action == ClassAction.Recover && (!NativeMachineRestoreAvailable || !NativeFloorSpawnAvailable)) ||
                         (entry.Action == ClassAction.Reclaim && !NativeFloorSpawnAvailable))
@@ -150,7 +145,6 @@ namespace ImperiumOfMan
             ClassAction.Sacrifice => BoundServant(state) != null,
             ClassAction.Service => ClassSupply(state.Get<Creatures>().Player, EngineerKit) is { IsUsable: true },
             ClassAction.Recover => NativeFloorSpawnAvailable && NativeMachineRestoreAvailable,
-            ClassAction.Deploy => FirstDoorwayPackage(state.Get<Creatures>().Player) != null,
             ClassAction.Reclaim => NativeFloorSpawnAvailable && ClassSupply(state.Get<Creatures>().Player, WreckPart) != null,
             ClassAction.Ward => !WardPlaced(state),
             _ => true

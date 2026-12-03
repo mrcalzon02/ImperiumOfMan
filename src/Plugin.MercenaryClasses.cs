@@ -19,7 +19,7 @@ namespace ImperiumOfMan
         internal const string GreaterVessel = "iom_greater_vessel";
         private const string FieldService = "iom_field_service";
         private const string RecoverChassis = "iom_recover_chassis";
-        private const string DoorwayDeployment = "iom_doorway_deployment";
+        private const string RapidDeployment = "iom_doorway_deployment";
         private const string WreckReclamation = "iom_wreck_reclamation";
         private const string VigilWard = "iom_vigil_ward";
         private const string SealBreach = "iom_seal_the_breach";
@@ -42,8 +42,8 @@ namespace ImperiumOfMan
                 "Use an Engineering Repair Kit to treat a damaged friendly machine in the field.");
             RegisterClassPerk(RecoverChassis, "Recover Chassis", "stationary_defense_basic",
                 "Pack a friendly robot into a recoverable chassis. Its damage carries over when redeployed.");
-            RegisterClassPerk(DoorwayDeployment, "Doorway Deployment", "military_training_basic",
-                "Open an unlocked door and send a packaged robot inside while the clone stays outside.");
+            RegisterClassPerk(RapidDeployment, "Rapid Deployment", "military_training_basic",
+                "Deploy robots, drones and turrets through the normal inventory targeting screen. Range is 2/3/4/5 tiles by rank. Normal one-AP placement and native activation are unchanged.");
             RegisterClassPerk(WreckReclamation, "Wreck Reclamation", "marauder_basic",
                 "Recover the chassis of an eligible wreck. Repair it aboard the Magnum before redeploying.");
             RegisterClassPerk(VigilWard, "Vigil Ward", "shielding_basic",
@@ -58,7 +58,7 @@ namespace ImperiumOfMan
                 Basic(RaiseFallen), Basic(GraveBinding), Basic(SacrificialRelease), Basic(GreaterVessel), "possession_basic", "ritualism_basic");
             RegisterClass(EngineerClass, "Combat Engineer", "golem_group", KriegTier,
                 "Services friendly machines and recovers their damaged chassis for another raid.",
-                Basic(FieldService), Basic(RecoverChassis), Basic(DoorwayDeployment), Basic(WreckReclamation),
+                Basic(FieldService), Basic(RecoverChassis), Basic(RapidDeployment), Basic(WreckReclamation),
                 "stationary_defense_basic", "gear_maintenance_basic");
             RegisterClass(VigilsClass, "Vigils", "phoenix_brigade", TitanContractTier,
                 "Holds warded ground and fights the creatures that emerge from the Bramfatura.",
@@ -105,7 +105,9 @@ namespace ImperiumOfMan
                     ExpPointsPerAction = 10, ExpToLevelUp = rank == 3 ? 0 : 60 + rank * 60,
                     NextPerkId = rank == 3 ? string.Empty : id + "_" + ClassPerkGrades[rank + 1]
                 });
-                Registrations.Add(() => TranslationPatch.AddImplantPerk(perkId, title, description));
+                string rankDescription = id == RapidDeployment
+                    ? $"Deploy robots, drones and turrets up to {RapidDeploymentPolicy.RangeForRank(rank + 1)} tiles away. Normal placement cost and activation are unchanged." : description;
+                Registrations.Add(() => TranslationPatch.AddImplantPerk(perkId, title, rankDescription));
             }
         }
 
