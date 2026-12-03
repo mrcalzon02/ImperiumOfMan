@@ -25,9 +25,11 @@ namespace ImperiumOfMan
             if (RapidMachinePackages.Contains(item.Id) ||
                 EngineerMachines.Any(machine => machine.Recovered == item.Id)) return true;
             if (string.IsNullOrEmpty(record.TargetObjectId)) return false;
-            var role = Data.MobClasses.GetRecord(record.TargetObjectId, logMissing: false);
+            if (!Data.MobClasses.Ids.Contains(record.TargetObjectId)) return false;
+            var role = Data.MobClasses.GetRecord(record.TargetObjectId);
             return role?.BodyTypes != null && role.BodyTypes.Any() &&
-                role.BodyTypes.All(id => Data.BodyTypes.GetRecord(id, logMissing: false)?.CreatureClass == CreatureClass.Cyborg);
+                role.BodyTypes.All(id => Data.BodyTypes.Ids.Contains(id) &&
+                    Data.BodyTypes.GetRecord(id)?.CreatureClass == CreatureClass.Cyborg);
         }
 
         // Both native hover feedback and final confirmation already use _maxRange.
