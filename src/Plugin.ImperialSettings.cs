@@ -63,7 +63,7 @@ namespace ImperiumOfMan
             const string drops = "Drops";
             AddImperialOption("Interface", "Campaign tools", QuestTracking.QuestTrackerApi.SettingKey,
                 "Quest tracker", QuestTracking.QuestTrackerApi.EnabledByDefault ? 1 : 0, 0, 1,
-                "Show the optional quest-chain drawer in Research and the Comms Node. Does not change quests or progression. Restart required.",
+                "Show the quest-chain drawer on the space HUD and Spacecraft screen. Restart required.",
                 ["Off", "On"]);
             AddImperialOption("Interface", "Campaign tools", OverdriveSettingKey, "Overdrive", 1, 0, 1,
                 "Choose a travel speed in the system map. Faster flight builds engine heat that must cool before the next departure. Restart required.",

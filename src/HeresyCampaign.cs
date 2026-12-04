@@ -10,20 +10,21 @@ namespace ImperiumOfMan
     internal sealed class HeresyMission
     {
         internal readonly int Number, MinimumTier, MaximumTier;
-        internal readonly string Key, Title, Station, Body, Issuer, Office, Target, Evidence;
+        internal readonly string Key, Title, Station, Body, Issuer, Office, Target, Evidence, TemplateStation;
         internal readonly string EntryDeck, MiddleDeck, FinalDeck, Briefing, Task, Report;
         internal readonly HeresyObjective Objective;
 
         internal HeresyMission(int number, int minimumTier, int maximumTier, string key,
             string title, string station, string body, string issuer, string office,
             HeresyObjective objective, string target, string evidence, string entryDeck,
-            string middleDeck, string finalDeck, string briefing, string task, string report)
+            string middleDeck, string finalDeck, string briefing, string task, string report, string templateStation = null)
         {
             Number = number; MinimumTier = minimumTier; MaximumTier = maximumTier;
             Key = key; Title = title; Station = station; Body = body; Issuer = issuer; Office = office;
             Objective = objective; Target = target; Evidence = evidence;
             EntryDeck = entryDeck; MiddleDeck = middleDeck; FinalDeck = finalDeck;
             Briefing = briefing; Task = task; Report = report;
+            TemplateStation = templateStation;
         }
 
         internal string Id => HeresyCampaign.PlayerIdentity + "_quest_" + Key;
@@ -122,21 +123,21 @@ namespace ImperiumOfMan
 
         private static readonly HeresyMission[] Definitions =
         {
-            new HeresyMission(21, 1, 2, "condemnation", "The Condemnation", "iomHesperiaFabrication", "Mars", "Imperial Prefect", "Office of Compliance", HeresyObjective.Recover,
+            new HeresyMission(21, 1, 2, "condemnation", "The Condemnation", "Gloria", "Mars", "Imperial Prefect", "Office of Compliance", HeresyObjective.Recover,
                 "Execution Warrant", "Execution Warrant", "Hesperia Dispatch Yard", "Detention Galleries", "Warrant Registry",
-                "By authority of the Imperial Prefecture, the company aboard the Magnum is declared heretical. Your commission is revoked. Submit to the officers dispatched to Hesperia. Resistance will be entered against your record.",
+                "By authority of the Imperial Prefecture, the company aboard the Magnum is declared heretical. Your commission is revoked. Submit to the officers dispatched to Hesperia's yard at Gloria Terminal. Resistance will be entered against your record.",
                 "Recover the execution warrant and return to the Magnum.",
-                "The warrant bears a judicial registration number. There is an appeal procedure, but the registry is on Terra. We are not surrendering this ship."),
+                "The warrant bears a judicial registration number. There is an appeal procedure, but the registry is on Terra. We are not surrendering this ship.", templateStation: "iomHesperiaFabrication"),
             new HeresyMission(22, 3, 3, "appeal_in_blood", "An Appeal in Blood", "iomTerra", "Earth", "Magistrate", "Office of Imperial Adjudication", HeresyObjective.Recover,
                 "Original Judgment", "Original Judgment", "Outer Precinct", "Judicial Galleries", "Judgment Archive",
                 "You have petitioned under the ancient right of appeal. The petition does not suspend your sentence. I can tell you where the judgment is lodged. I cannot order the Arbites to stand aside.",
                 "Recover the original judgment and extract.",
-                "The judgment cites an emergency ecclesiastical referral. Military Intelligence on Phobos holds the reports upon which it was founded."),
-            new HeresyMission(23, 4, 4, "witness_of_arms", "The Witness of Arms", "iomPhobos", "Phobos", "Imperial Provost", "Office of Military Intelligence", HeresyObjective.Recover,
+                "The judgment cites an emergency ecclesiastical referral. Military Intelligence at Canaan Terminal, Phobos, holds the reports upon which it was founded."),
+            new HeresyMission(23, 4, 4, "witness_of_arms", "The Witness of Arms", "Canaan", "Phobos", "Imperial Provost", "Office of Military Intelligence", HeresyObjective.Recover,
                 "Reconnaissance Docket", "Reconnaissance Docket", "Munitions Dock", "Signal Galleries", "Reconnaissance Archive",
                 "I have reviewed the index of the files attached to your condemnation. Observations of your operations were submitted without their full operational context. The original reports are in the restricted communications archive.",
                 "Recover the original reconnaissance docket and extract.",
-                "The reports document contact with hostile supernatural forces, not voluntary allegiance to them. The enforcement copies were circulated through Havoc."),
+                "The reports document contact with hostile supernatural forces, not voluntary allegiance to them. The enforcement copies were circulated through Havoc.", templateStation: "iomPhobos"),
             new HeresyMission(24, 5, 5, "machinery_of_judgment", "The Machinery of Judgment", "iomHavoc", "Havoc", "Senior Legate", "Office of Security Enforcement", HeresyObjective.Sabotage,
                 "serverStation", "Enforcement Routing Record", "Fabrication Docks", "Confiscation Galleries", "Authorization Server",
                 "Your confiscation orders are being processed as a single enforcement package. Disable its authorization server. The office retains a mirrored routing record; your ship can obtain it when the lock is released.",
@@ -146,12 +147,12 @@ namespace ImperiumOfMan
                 "manager", "Sworn Logistics Testimony", "Provisioning Dock", "Detention Stores", "Evacuation Bunker",
                 "The officer in custody witnessed your company executing legitimate requisition orders. I will not falsify the muster roll to protect you, but neither will I permit a sworn witness to vanish from it.",
                 "Escort the detained witness to the extraction bunker and leave successfully.",
-                "The witness has signed the testimony. Foundry Primaris maintains an independent machine record of the orders and their execution."),
-            new HeresyMission(26, 7, 7, "machine_does_not_lie", "The Machine Does Not Lie", "iomFoundryPrimaris", "Mars", "Magos Logis", "Office of Data Authentication", HeresyObjective.Recover,
+                "The witness has signed the testimony. Foundry Primaris maintains an independent machine record of the orders and their execution at Red Tiangong."),
+            new HeresyMission(26, 7, 7, "machine_does_not_lie", "The Machine Does Not Lie", "RedTiangong", "Mars", "Magos Logis", "Office of Data Authentication", HeresyObjective.Recover,
                 "Authenticated Operational Record", "Authenticated Operational Record", "Loading Levels", "Cogitator Galleries", "Verification Vault",
                 "Organic testimony is vulnerable to error. The primary machine record is not in the enforcement archive. Retrieve it intact. Its authenticated sequence shall be compared with the submitted allegations.",
                 "Recover the authenticated operational record and extract.",
-                "Authentication complete. No deliberate alteration of the original operational reports is detected. The unresolved question is doctrinal, not computational. Proceed to the assessment at EStation."),
+                "Authentication complete. No deliberate alteration of the original operational reports is detected. The unresolved question is doctrinal, not computational. Proceed to the assessment at EStation.", templateStation: "iomFoundryPrimaris"),
             new HeresyMission(27, 8, 8, "measure_of_faith", "The Measure of Faith", "EStation", "Mechta", "Canoness", "Office of Doctrinal Purity", HeresyObjective.Recover,
                 "Original Purity Assessment", "Original Purity Assessment", "Customs Precinct", "Censure Galleries", "Sealed Assessment Vault",
                 "Do not mistake an opportunity for examination for absolution. The initial assessment was sealed when the emergency petition took precedence. Obtain it. Let the record speak before the Emperor.",

@@ -6,11 +6,12 @@ namespace ImperiumOfMan
 
         private sealed class CampaignQuest(string key, string name, string station, string rival, CampaignObjective objective,
             (string Entry, string Middle, string Final) decks, string briefing, string task, string report,
-            string target = null, bool claim = false, string reward = null)
+            string target = null, bool claim = false, string reward = null, string venue = null)
         {
             internal readonly string Key = key;
             internal readonly string Name = name;
             internal readonly string Station = station;
+            internal readonly string Venue = venue ?? station;
             internal readonly string Rival = rival;
             internal readonly CampaignObjective Objective = objective;
             internal readonly (string Entry, string Middle, string Final) Decks = decks;
@@ -26,6 +27,8 @@ namespace ImperiumOfMan
         private const string Scanner = "spaceScaner";
         private const string CargoBlock = "cargoBlock";
         private const string Reliquary = "relicvarium";
+        private const string CanaanTerminal = "Canaan";
+        private const string RedTiangongStation = "RedTiangong";
 
         private static readonly CampaignQuest[] ImperialCampaign =
         [
@@ -113,29 +116,29 @@ namespace ImperiumOfMan
             // Mars and its moons: link the mines, foundry, and munitions depot.
             new("hollow_signal", "Silence the Hollow Signal", "iomHollowSignalDepot", ChaosFaction, CampaignObjective.Sabotage,
                 ("Depot Approach", "Relay Galleries", "Beacon Room"),
-                "Hollow Signal is impersonating our munitions depot on Phobos. Shut down the cult's beacon and seize the station before the next arms convoy takes its bearings.",
+                "Hollow Signal is impersonating our munitions depot on Phobos from a relay in Canaan Terminal. Shut down the cult's beacon so our crews can secure the depot before the next arms convoy takes its bearings.",
                 "Destroy the marked spoofing beacon and claim the depot.",
-                "Phobos has a clear frequency. Foundry Primaris is waiting for an ore load from Cinder Basin.", Scanner, claim: true),
+                "Phobos has a clear frequency. Foundry Primaris is waiting for an ore load from Cinder Basin.", Scanner, claim: true, venue: CanaanTerminal),
             new("cinder_basin", "Secure the Basin", CinderBasinMine, "CoreWard", CampaignObjective.Clear,
                 ("Cinder Basin Shafts", "Excavation Galleries", "Lower Mine"),
-                "CoreWard wants to trap the ore crews underground and starve the forge of raw stock. Clear its contract troops from Cinder Basin and reopen the lifts.",
+                "CoreWard wants to trap the ore crews underground and starve the forge of raw stock. Clear its contract troops from the Cinder Basin workings at Argyre and reopen the lifts.",
                 "Clear Cinder Basin Mine and put it under Imperial control.",
-                "The lifts are open. Tianming filed a bonded cargo claim on the first furnace shipment.", claim: true),
-            new("last_bonded_shipment", "The Last Bonded Shipment", "RedTiangong", "Tianming", CampaignObjective.Recover,
+                "The lifts are open. Tianming filed a bonded cargo claim on the first furnace shipment.", claim: true, venue: "Argyre"),
+            new("last_bonded_shipment", "The Last Bonded Shipment", RedTiangongStation, "Tianming", CampaignObjective.Recover,
                 ("Tiangong Cargo Hall", "Bonded Holds", "Cargo Registry"),
                 "Tianming's freight controllers can still impound finished arms on a technicality. Take the bonded cargo registry from Red Tiangong and settle the last outstanding claim.",
                 "Recover the Martian Bond Register and extract with it.",
                 "The claim is struck from the register. Belt raiders followed the freed cargo into Foundry Primaris.", "Martian Bond Register"),
             new("prime_the_foundry", "Prime the Foundry", FoundryStation, "UnchainedBelt", CampaignObjective.Hunt,
                 ("Foundry Loading Bay", "Interlock Galleries", "Foundry Floor"),
-                "A Belt strike commander has followed the ore convoys into Foundry Primaris. Kill the commander on the loading levels so the forge crews can restart the line.",
+                "A Belt strike commander has followed the ore convoys to the Foundry Primaris loading levels at Red Tiangong. Kill the commander so the forge crews can restart the line.",
                 "Eliminate the Belt strike commander and extract.",
-                "The loading crews are back on shift. Hesperia's dispatch office is the last signature the Palace needs.", "unc_elite", reward: SororitasPlans),
+                "The loading crews are back on shift. Hesperia's dispatch office is the last signature the Palace needs.", "unc_elite", reward: SororitasPlans, venue: RedTiangongStation),
             new("one_standard", "Under One Standard", HesperiaFabrication, "ChurchRevelation", CampaignObjective.Clear,
                 ("Hesperia Dispatch Yard", "Fabrication Shops", "Dispatch Court"),
-                "The last independent dispatch office on this route is holding Hesperia's parts behind a private garrison. Take the floor and register the workshops under the Palace writ. The inner supply corridor will answer to one standard.",
+                "The last independent dispatch office on this route is holding Hesperia's parts at Gloria Terminal behind a private garrison. Take the floor and register the workshops under the Palace writ. The inner supply corridor will answer to one standard.",
                 "Clear Hesperia Fabrication, claim it for the Imperium, and extract.",
-                "Hesperia has entered the writ in its books. From the Fuller ration bays to the Martian forge, the inner supply corridor now ships under Imperial seals.", claim: true)
+                "Hesperia has entered the writ in its books. From the Fuller ration bays to the Martian forge, the inner supply corridor now ships under Imperial seals.", claim: true, venue: "Gloria")
         ];
 
         private static readonly CampaignQuest[] UndividedCampaign =
@@ -224,9 +227,9 @@ namespace ImperiumOfMan
             // The outermost belt: dismantle the coalition and take its gate.
             new("prism_rent", "Prism Rent", "iomFringeBlueRuin", "ShartamakhumFeral", CampaignObjective.Recover,
                 ("Lens Court", "Optics Galleries", "Observatory"),
-                "The lens priests have built a prism that reads the crossings between the farthest rocks. Recover it before they sell the final route to Olirna.",
+                "The lens priests have built a prism that reads the approaches to the Blue Ruin installations. Recover it before they sell the final route to Olirna.",
                 "Recover the Passage Prism and extract with it.",
-                "The prism shows the last four rocks. Scrivnus has brought a baron to the nearest redoubt.", "Passage Prism"),
+                "The prism shows all four installations at Blue Ruin. Scrivnus has brought a baron to the redoubt.", "Passage Prism"),
             new("starless_oath", "The Starless Oath", "iomFringeSableMile", "ScrivnusFeral", CampaignObjective.Hunt,
                 ("Sable Mile Redoubt", "Pact Corridors", "Baron's Guardroom"),
                 "Scrivnus has sent a baron to enforce the rival hosts' pact. Put it down at Sable Mile and let the others learn how little the oath buys them.",
@@ -234,7 +237,7 @@ namespace ImperiumOfMan
                 "The pact has lost its enforcer. Olirna's hounds are loading at the kennels.", "scrivnus_baron"),
             new("hound_road", "The Hound Road", "iomFringeHoundsRest", "OlirnaFeral", CampaignObjective.Clear,
                 ("Hound's Rest Culverts", "Kennel Passages", "Embarkation Pens"),
-                "Olirna's hounds are being penned one rock short of the gate. If the pack reaches the docks, it can cut off our return. Clear the pens and hold the embarkation point.",
+                "Olirna's hounds are being penned across Blue Ruin from the gate. If the pack reaches the docks, it can cut off our return. Clear the pens and hold the embarkation point.",
                 "Clear the hound garrison and claim Hound's Rest.",
                 "Our ships hold the return berth. The Crown is the last gate ahead.", claim: true),
             new("unmake_the_seal", "Unmake the Seal", "iomFringeEbonCrown", "OlirnaFeral", CampaignObjective.Sabotage,

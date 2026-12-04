@@ -118,7 +118,7 @@ namespace ImperiumOfMan
             };
             StageRecord(Data.StoryMissions, id, new StoryMissionRecord
             {
-                Id = id, StationId = quest.Station, BeneficiaryFactionId = factionId, VictimFactionId = quest.Rival,
+                Id = id, StationId = quest.Venue, BeneficiaryFactionId = factionId, VictimFactionId = quest.Rival,
                 QuestlineOwnerId = factionId, PrizeItems = [reward, level <= 3 ? "medical_kit_1" : "medical_kit_2"],
                 WinCondition = condition, WinConditionParameters = parameters,
                 AddTriggersOnCompletion = finale ? [factionId + "_campaign_complete"] : [],
@@ -201,18 +201,22 @@ namespace ImperiumOfMan
                 }
 
                 bool hasStanding = HasCampaignStanding(faction);
-                var active = missions.Get(current.Station, reversed: false);
-                if (active?.IsStoryMission == true)
+                // Let an already offered quest finish at its original station.
+                var legacy = current.Venue == current.Station ? null : missions.Get(current.Station, reversed: false);
+                if (IsCurrentOffer(legacy))
                 {
-                    if (active.StoryId == missionId || active.StoryId == faction.QuestlineId)
-                    {
-                        if (active.IsBlocked != !hasStanding) active.IsBlocked = !hasStanding;
-                        PrepareCampaignMission(active);
-                    }
+                    UpdateOffer(legacy);
                     return;
                 }
 
-                var station = stations.Get(current.Station, logMissing: false);
+                var active = missions.Get(current.Venue, reversed: false);
+                if (active?.IsStoryMission == true)
+                {
+                    if (IsCurrentOffer(active)) UpdateOffer(active);
+                    return;
+                }
+
+                var station = stations.Get(current.Venue, logMissing: false);
                 if (!hasStanding || station == null)
                 {
                     return;
@@ -223,13 +227,22 @@ namespace ImperiumOfMan
                 var mission = factory.CreateStoryMission(record);
                 if (active != null)
                 {
-                    MissionSystem.RemoveMission(missions, current.Station);
+                    MissionSystem.RemoveMission(missions, current.Venue);
                 }
                 missions.Values.Add(mission);
                 if (travel.CurrentSpaceObject == station.SpaceObjectId &&
                     !travel.IsInTravel && UI.IsShowing<SpaceHudScreen>())
                 {
                     UI.Get<SpaceHudScreen>().RefreshUIOnArrival(travel.CurrentSpaceObject);
+                }
+
+                bool IsCurrentOffer(Mission offer) => offer?.IsStoryMission == true &&
+                    (offer.StoryId == missionId || offer.StoryId == faction.QuestlineId);
+
+                void UpdateOffer(Mission offer)
+                {
+                    if (offer.IsBlocked != !hasStanding) offer.IsBlocked = !hasStanding;
+                    PrepareCampaignMission(offer);
                 }
             }
         }
@@ -290,7 +303,10 @@ namespace ImperiumOfMan
                     return true;
                 }
 
-                var station = ____state.Get<Stations>().Get(quest.Station);
+                var stations = ____state.Get<Stations>();
+                var station = stations.Get(missionRecord.StationId);
+                var encounterStation = quest.Station == station.Id ? station : stations.Get(quest.Station, logMissing: false);
+                var encounter = encounterStation?.Record ?? Data.Stations.GetRecord(quest.Station);
                 var factions = ____state.Get<Factions>();
                 var sponsor = factions.Get(missionRecord.BeneficiaryFactionId);
                 var opponent = factions.Get(quest.Rival);
@@ -302,7 +318,7 @@ namespace ImperiumOfMan
                     IsStoryMission = true, StoryId = missionRecord.Id, StationId = station.Id,
                     BeneficiaryFactionId = sponsor.Id, VictimFactionId = opponent.Id,
                     CreationTime = time, ExpireTime = time.AddYears(100),
-                    BramfaturaId = station.BramfaturaId, StagesNameId = missionRecord.Id,
+                    BramfaturaId = encounterStation?.BramfaturaId ?? encounter.BramfaturaId, StagesNameId = missionRecord.Id,
                     MinTechLevel = tier, MissionDifficulty = Math.Min(fringe ? 3 : 4, (tier + 2) / 3),
                     WorldStructure = new GameWorldStructure(),
                     ProcMissionType = quest.Objective switch
@@ -316,7 +332,7 @@ namespace ImperiumOfMan
                     }
                 };
                 mission.WinCondition.Init(missionRecord);
-                string units = station.Record.StationType;
+                string units = encounter.StationType;
                 if (fringe && FringeHosts.TryGetValue(opponent.Id, out var host))
                 {
                     units = host.Table;
@@ -324,7 +340,7 @@ namespace ImperiumOfMan
                 }
 
                 // The native generator builds the same room objectives, elevators, and item drops as ordinary contracts.
-                var template = Data.ProcMissionTemplates.GetRecord(station.Record.MissionTemplateId);
+                var template = Data.ProcMissionTemplates.GetRecord(encounter.MissionTemplateId);
                 __instance.GenerateProceduralStructure(mission, template, sponsor, opponent.Id, units);
                 var preset = ____state.Get<Difficulty>().Preset;
                 foreach (var plan in mission.LocationPlans)
@@ -414,7 +430,7 @@ namespace ImperiumOfMan
                 {
                     return;
                 }
-                var station = stations.Get(mission.StationId, logMissing: false);
+                var station = stations.Get(quest.Station, logMissing: false);
                 if (station != null && station.OwnerFactionId != mission.BeneficiaryFactionId)
                 {
                     StationSystem.CaptureStation(stations, spaceTime, travelMetadata, factions, station.Id, mission.BeneficiaryFactionId);

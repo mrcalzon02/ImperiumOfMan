@@ -95,12 +95,11 @@ namespace ImperiumOfMan
             int initialPopulation,
             int maxPopulation,
             float captureChance = 0.2f,
-            SpaceObjectRecord newSpaceObject = null,
+            SpaceObjectRecord customBody = null,
             List<string> corpReceipts = null,
             string initialOwner = ItemCategory)
         {
-            ConfigureRegionalStationApproach(id, ref spaceObjectId, ref newSpaceObject);
-            if ((newSpaceObject?.Id != spaceObjectId && Data.SpaceObjects.GetRecord(spaceObjectId) == null) ||
+            if ((customBody?.Id != spaceObjectId && Data.SpaceObjects.GetRecord(spaceObjectId) == null) ||
                 Data.StationTypes.GetRecord(stationType) == null ||
                 Data.ProcMissionTemplates.GetRecord(missionTemplateId) == null ||
                 Data.Bramfaturas.GetRecord(bramfaturaId) == null)
@@ -108,10 +107,6 @@ namespace ImperiumOfMan
                 throw new System.InvalidOperationException("Quasimorph station references are unavailable for " + id);
             }
 
-            if (newSpaceObject != null)
-            {
-                StageRecord(Data.SpaceObjects, spaceObjectId, newSpaceObject);
-            }
             StageRecord(Data.Stations, id, new StationRecord
             {
                 Id = id,

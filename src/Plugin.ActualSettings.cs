@@ -279,7 +279,7 @@ namespace ImperiumOfMan
                 }
             }
 
-            foreach (string model in FringeWorldModels.Values.Concat(RegionalApproaches.Select(a => a.Model))
+            foreach (string model in FringeWorldModels.Values.Concat(OrbitalStationModels.Select(a => a.Model))
                 .Distinct(StringComparer.Ordinal).OrderBy(id => id, StringComparer.Ordinal))
             {
                 string key = "actual.color.station." + model;

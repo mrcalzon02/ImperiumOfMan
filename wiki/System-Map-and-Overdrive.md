@@ -2,7 +2,20 @@
 
 ## World map and travel
 
-Open the native System Map from the space view (default M). Select the planet or orbital destination, then use the game's normal route estimate, travel action and station list. Custom 3D visuals do not create extra travel destinations, change orbit distances, alter ownership or replace mission interiors. Neith's native travel body belongs to Venus orbit.
+Open the native System Map from the space view (default M). Select the planet or orbital destination, then use the game's normal route estimate, travel action and station list.
+
+### Grouped stations in 1.1.22
+
+The fringe now has four existing travel stops just beyond Saturn. Each stop serves four station locations.
+
+| Travel stop | Station locations |
+|---|---|
+| Ashmouth | Ashmouth Anchorage, Wakescar Listening Post, Blackglass Relay, Copper Jaw Breakers |
+| Slag Vigil | Slag Vigil Foundry, Salt Cairn Archive, Sump Choir Cages, Stone Debt Bonded Hold |
+| Bleached Mast | Bleached Mast Choir, Blood Toll Gate, Kedge Recovery Post, Cinder Lock Furnace |
+| Blue Ruin | Blue Ruin Observatory, Sable Mile Redoubt, Hound's Rest Kennels, Ebon Crown Gate |
+
+Mars campaign destinations use **Argyre**, **Gloria**, **Red Tiangong**, and **Canaan Terminal** in the Mars region. Open the destination's station list after travelling to Mars or Phobos.
 
 ### Overdrive (1.1.14 and later)
 
@@ -10,7 +23,7 @@ Use the **OVERDRIVE** minus/plus controls before leaving: ×1.0 to ×2.0 in 0.1 
 
 ## Custom station and asteroid models
 
-Nine original 3D geometries were preserved and assigned new 512 × 256 texture atlases. All sixteen fringe asteroid bodies have an explicit model assignment. The meshes are fitted to the principal native body renderer; the new textures use mipmaps and trilinear filtering. Native colliders, navigation and station lists remain authoritative.
+Nine original 3D geometries were preserved and assigned new 512 × 256 texture atlases. The meshes are fitted to the principal native body renderer. The textures use mipmaps and trilinear filtering. The table records the 1.1.15 assignments before the fringe was consolidated.
 
 | Orbit | Outpost | World-map model |
 |---|---|---|
@@ -57,7 +70,7 @@ The combined 1.1.15 build compiled, was installed locally with verified runtime 
 Real native arrival at Ashmouth and Slag Vigil was demonstrated with the unpublished 1.1.16 candidate. The textures bound, but the rocks were tiny or off camera. 1.1.17 separates each rock's large-scale rail from a distinct native close-orbit ring centered on that actual asteroid. Normal flight camera screenshots after native travel, not system-map markers or model contact sheets, are the required proof. The later 1.1.18 candidate passed the stricter native framing test.
 
 
-## Independent station approaches and lowered flight models (1.1.18 Steam release)
+## Historical 1.1.18 station approaches and flight models
 
 The mod adds distinct, independently selectable approach bodies around Mars, Venus and Titan. Each has a regional motion rail beyond the native local orbital envelopes, an independent close ship orbit, and a textured station model lowered relative to the world anchor. The native camera uses consistent world-space coordinates for its automatic target; manual rotation remains available.
 
@@ -83,6 +96,6 @@ The art uses existing textured model patterns rather than introducing new asset 
 
 
 
-## Compact Saturn fringe (1.1.19 candidate)
+## Historical 1.1.19 compact Saturn fringe
 
 The sixteen fringe bases remain beyond Saturn, not in the inner system. The proposed rails are based on Saturn's actual native solar motion ring and the occupied native and custom installation envelope around Saturn, including the Titan approaches. Four compact exterior lanes share Saturn's angular rate, with approximately two local ship-orbit radii plus clearance between adjacent lanes and stations. The map uses those same solar ring scale factors. The existing asteroid IDs, station IDs, mission order, faction adjacency and local flight presentation remain unchanged; old fringe orbital phases are aligned to the new layout during normal load. Normal native interplanetary travel to Saturn is not shortened by this relocation, and Overdrive is unchanged. Native compilation passed. Native travel estimates, real arrivals, map visibility and clearance remain pending headed verification. [Patch notes](https://github.com/mrcalzon02/ImperiumOfMan/blob/main/docs/releases/PATCH_NOTES_1.1.19.md).

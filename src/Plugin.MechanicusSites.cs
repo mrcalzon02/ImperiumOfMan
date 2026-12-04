@@ -11,7 +11,6 @@ namespace ImperiumOfMan
     {
         private const string FoundryStation = "iomFoundryPrimaris";
         private const string FoundryReceipt = "iom_foundry_primaris_smelting";
-        private const string NeithBody = "iomNeith";
         private const string NeithVault = "iomNeithVault";
         private const string NeithReceipt = "iom_neith_seed_vault";
         private static PortraitDescriptor _mechanicusPortrait;
@@ -31,33 +30,16 @@ namespace ImperiumOfMan
                 powerGain: 2, techLevelGain: 1, uncapturable: true, missionTemplateId: "mars_Spaceport_mars",
                 bramfaturaId: "No_Bramfatura", initialPopulation: 21700, maxPopulation: 46800, captureChance: 0f);
 
-            var orbitDonor = Data.SpaceObjects.GetRecord("havoc");
-            if (orbitDonor?.ParentId != "venus")
-            {
-                throw new InvalidOperationException("Neith needs the existing Venus satellite reference.");
-            }
-            var neith = new SpaceObjectRecord
-            {
-                Id = NeithBody,
-                Available = true,
-                ParentId = "venus",
-                SpaceObjectType = SpaceObjectType.Satelite,
-                ContentDescriptor = orbitDonor.ContentDescriptor
-            };
             // Keep the original outputs available for orders already in progress.
             AddStationReceipt(NeithReceipt, 54, [new("water_bottle_1", 2)], [new(Biomass, 4)]);
-            RegisterStation(stationDonor, vaultBarter, NeithVault, NeithBody, "Lab", null,
+            RegisterStation(stationDonor, vaultBarter, NeithVault, "havoc", "Lab", null,
                 powerGain: 3, techLevelGain: 1, uncapturable: false, missionTemplateId: "orbit_Lab",
                 bramfaturaId: "No_Bramfatura", initialPopulation: 10900, maxPopulation: 28400,
-                newSpaceObject: neith,
                 corpReceipts: ["growth_lab", "lab_basic", "data_memory", "use_science", "use_chem", "use_sensor"]);
 
             _mechanicusPortrait = ScriptableObject.CreateInstance<PortraitDescriptor>();
             _mechanicusPortrait.name = "Mechanicus facility transmission";
             _mechanicusPortrait._normalSprite = ReadItemSprite("Mechanicus-Mars-CRT", null);
-            const string portraitId = "spaceobject_" + NeithBody;
-            StageRecord(Data.Portraits, portraitId, new ConfigTableRecord
-                { Id = portraitId, ContentDescriptor = _mechanicusPortrait });
         }
 
         [Hook(ModHookType.AfterSpaceLoaded)]
@@ -181,9 +163,6 @@ namespace ImperiumOfMan
         {
             private static bool Prefix(string stationId) => !IsImperialStronghold(stationId);
         }
-
-        // RegionalStationApproaches owns Neith's native scene and map marker.
-        // Keep iomNeith as its existing save/travel identity; do not duplicate it.
 
         private static bool IsImperialMechanicusSite(Station station) =>
             station?.OwnerFactionId == ItemCategory && (station.Id == FoundryStation || station.Id == NeithVault);

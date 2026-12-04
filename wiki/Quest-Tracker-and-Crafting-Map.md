@@ -2,7 +2,7 @@
 
 ## Quest tracker
 
-In version 1.1.18, open Spacecraft → Comms Node, Research or Occult Research, then click the inset right-side **QUESTS** button. It is enabled by default and attached to the ordinary module view as well as its upgrade tree. It is not displayed on the normal space-flight HUD or over unrelated windows. Disable under IOM - Interface → Campaign tools → Quest tracker. It is a read-only viewer of offered, completed and known dependent quests, not a quest engine. It supports search, pan, zoom and filters. Unknown private-script requirements remain unknown; other mods can provide metadata via the public API.
+Click **QUESTS** on the right edge of the space HUD or the Spacecraft screen. The tab is enabled by default in new and existing campaigns and opens before any ship upgrades are installed. The tracker shows offered and completed quests and their known dependencies. Use search, pan, zoom and filters to explore the graph. Other mods can provide private quest requirements through the public API. You can disable the tracker under IOM - Interface → Campaign tools → Quest tracker.
 
 ## Crafting map
 

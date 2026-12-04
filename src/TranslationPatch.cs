@@ -91,9 +91,6 @@ namespace ImperiumOfMan
             ["station.iomFoundryPrimaris.type"] = "Mechanicus Foundry",
             ["station.iomFoundryPrimaris.desc"] = "The Mechanicus foundry on Mars receives raw ore through its freight port and produces refined metal and rolled plate for Imperial workshops.",
             ["station.iomFoundryPrimaris.briefing"] = "Foundry Primaris to incoming vessel. The Martian forge is open for Imperial requisitions.",
-            ["spaceobject.iomNeith.name"] = "Neith",
-            ["spaceobject.iomNeith.shortdesc"] = "Artificial moon of Venus",
-            ["spaceobject.iomNeith.desc"] = "Neith is a fortified Mechanicus seed vault. Its guarded archives hold samples of every known plant species in the Imperium.",
             ["station.iomNeithVault.name"] = "Neith Seed Vault",
             ["station.iomNeithVault.type"] = "Mechanicus Seed Vault",
             ["station.iomNeithVault.desc"] = "This orbital lab preserves the Imperium's seed archive. Its propagation bays use water to grow vat biomass.",
@@ -326,20 +323,11 @@ namespace ImperiumOfMan
             English[key + ".desc"] = description;
         }
 
-        internal static void AddRegionalApproachBody(string id, string name, string region)
-        {
-            string key = "spaceobject." + id;
-            English[key + ".name"] = name;
-            English[key + ".shortdesc"] = region + " orbital approach";
-            English[key + ".desc"] = "Independent orbital approach to " + name +
-                ". The original facility and mission geography are unchanged.";
-        }
-
         internal static void AddFringeBody(string id, string name, string description)
         {
             string key = "spaceobject." + id;
             English[key + ".name"] = name;
-            English[key + ".shortdesc"] = "Outer-fringe asteroid";
+            English[key + ".shortdesc"] = "Saturn fringe hub";
             English[key + ".desc"] = description;
         }
 

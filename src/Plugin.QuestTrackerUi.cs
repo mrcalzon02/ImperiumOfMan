@@ -15,105 +15,44 @@ namespace ImperiumOfMan
     {
         private static QuestTrackerWindow _questTrackerWindow;
         private static int _questTrackerClosedFrame = -1;
+        private static float _questTrackerRetryAt;
 
-        // The normal module window is visible before the optional upgrade tree.
-        // Binding only RefreshGrid left ordinary Comms and Research users without a tab.
-        private static QuestTrackerOwner _questTrackerModuleOwner;
-
-        private static bool IsQuestTrackerModule(string moduleId) =>
-            moduleId == CommsModule || moduleId == "research" || moduleId == OccultModule;
-
-        // The native ship screen updates its module window regardless of whether
-        // the optional upgrade tree is open. Use the inspected Update signature,
-        // not an assumed overload of MagnumModuleWindow.Show.
-        [HarmonyPatch(typeof(SpaceshipScreen), "Update")]
-        private static class BindQuestTrackerToModule
+        [Hook(ModHookType.SpaceUpdateAfterGameLoop)]
+        public static void ShowQuestTrackerTab(IModContext context)
         {
-            private static void Postfix(MagnumModuleWindow ____moduleWindow)
-            {
-                if (____moduleWindow == null || !____moduleWindow.gameObject.activeInHierarchy ||
-                    !QuestTrackerEnabled || !IsQuestTrackerModule(____moduleWindow.ModuleId))
-                {
-                    if (_questTrackerModuleOwner != null) _questTrackerModuleOwner.Configure(false);
-                    _questTrackerModuleOwner = null;
-                    return;
-                }
-
-                if (_questTrackerModuleOwner == null ||
-                    _questTrackerModuleOwner.gameObject != ____moduleWindow.gameObject ||
-                    !_questTrackerModuleOwner.Eligible)
-                    BindQuestTrackerOwner(____moduleWindow, ____moduleWindow.ModuleId, true);
-            }
-        }
-
-        [HarmonyPatch(typeof(MagnumModuleTechTreeWindow), "RefreshGrid")]
-        private static class BindQuestTrackerToResearch
-        {
-            private static void Postfix(MagnumModuleTechTreeWindow __instance, string ____moduleId)
-                => BindQuestTrackerOwner(__instance, ____moduleId, false);
-        }
-
-        private static void BindQuestTrackerOwner(Component owner, string moduleId, bool primary)
-        {
-            var lifecycle = owner.GetComponent<QuestTrackerOwner>();
-            bool eligible = QuestTrackerEnabled && IsQuestTrackerModule(moduleId);
-            // Prefer the ordinary module window while it is active. Opening the
-            // upgrade tree must not create a competing canvas or steal ownership.
-            if (!primary && _questTrackerModuleOwner != null &&
-                _questTrackerModuleOwner.isActiveAndEnabled && _questTrackerModuleOwner.Eligible)
-                eligible = false;
-            if (!eligible)
-            {
-                if (lifecycle != null) lifecycle.Configure(false);
-                if (primary && _questTrackerModuleOwner == lifecycle) _questTrackerModuleOwner = null;
+            if (!QuestTrackerEnabled || Time.unscaledTime < _questTrackerRetryAt)
                 return;
+            var space = SingletonMonoBehaviour<SpaceGameMode>.Instance;
+            if (space == null || (_questTrackerWindow != null && _questTrackerWindow.Owner == space) ||
+                !QuestTrackerContextVisible())
+                return;
+
+            RemoveQuestTracker();
+            var root = new GameObject("Imperium Quest Tracker", typeof(RectTransform), typeof(Canvas),
+                typeof(CanvasScaler), typeof(GraphicRaycaster));
+            var canvas = root.GetComponent<Canvas>();
+            canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+            canvas.sortingOrder = 29010;
+            root.GetComponent<CanvasScaler>().uiScaleMode = CanvasScaler.ScaleMode.ConstantPixelSize;
+            try
+            {
+                var window = root.AddComponent<QuestTrackerWindow>();
+                window.Initialize(space);
+                _questTrackerWindow = window;
+                Debug.Log("[Cvar_ImperiumOfMan] Quest tracker tab attached to space UI");
             }
-            if (lifecycle == null) lifecycle = owner.gameObject.AddComponent<QuestTrackerOwner>();
-            if (primary) _questTrackerModuleOwner = lifecycle;
-            lifecycle.Configure(true);
+            catch (Exception error)
+            {
+                root.SetActive(false);
+                UnityEngine.Object.Destroy(root);
+                _questTrackerRetryAt = Time.unscaledTime + 5f;
+                Debug.LogError("[Cvar_ImperiumOfMan] Quest tracker tab initialization failed: " + error);
+            }
         }
 
-        private sealed class QuestTrackerOwner : MonoBehaviour
-        {
-            private bool _eligible;
-            internal bool Eligible => _eligible;
-            internal void Configure(bool enabled)
-            {
-                _eligible = enabled;
-                if (enabled && gameObject.activeInHierarchy) Ensure();
-                else Release();
-            }
-            private void OnEnable() { if (_eligible) Ensure(); }
-            private void OnDisable() => Release();
-            private void OnDestroy() => Release();
-            private void Ensure()
-            {
-                if (_questTrackerWindow != null && _questTrackerWindow.Owner == this) return;
-                if (_questTrackerWindow != null) RemoveQuestTracker();
-                var root = new GameObject("Imperium Quest Tracker", typeof(RectTransform), typeof(Canvas),
-                    typeof(CanvasScaler), typeof(GraphicRaycaster));
-                var canvas = root.GetComponent<Canvas>();
-                canvas.renderMode = RenderMode.ScreenSpaceOverlay;
-                canvas.sortingOrder = 29010;
-                root.GetComponent<CanvasScaler>().uiScaleMode = CanvasScaler.ScaleMode.ConstantPixelSize;
-                try
-                {
-                    var window = root.AddComponent<QuestTrackerWindow>();
-                    window.Initialize(this);
-                    _questTrackerWindow = window;
-                    Debug.Log("[Cvar_ImperiumOfMan] Quest tracker tab attached to " + gameObject.name);
-                }
-                catch (Exception error)
-                {
-                    UnityEngine.Object.Destroy(root);
-                    Debug.LogError("[Cvar_ImperiumOfMan] Quest tracker tab initialization failed: " + error);
-                }
-            }
-            private void Release()
-            {
-                if (_questTrackerWindow != null && _questTrackerWindow.Owner == this) RemoveQuestTracker();
-            }
-        }
+        private static bool QuestTrackerContextVisible() => UI.IsShowing<SpaceshipScreen>()
+            ? !UI.IsAnyShowing(typeof(SpaceshipScreen), typeof(MagnumModuleTechTreeWindow))
+            : UI.IsShowing<SpaceHudScreen>() && !UI.IsAnyShowing(typeof(SpaceHudScreen));
 
         private static void RemoveQuestTracker()
         {
@@ -121,6 +60,7 @@ namespace ImperiumOfMan
             var window = _questTrackerWindow;
             _questTrackerWindow = null;
             window.Close();
+            window.gameObject.SetActive(false);
             UnityEngine.Object.Destroy(window.gameObject);
         }
 
@@ -169,7 +109,7 @@ namespace ImperiumOfMan
             private static readonly Color Background = new Color32(10, 14, 12, 248),
                 Recess = new Color32(4, 10, 8, 250), Border = new Color32(58, 121, 102, 255),
                 TextColor = new Color32(151, 191, 144, 255), Accent = new Color32(255, 253, 184, 255);
-            internal QuestTrackerOwner Owner { get; private set; }
+            internal SpaceGameMode Owner { get; private set; }
             internal bool Expanded => _expanded;
             private bool _expanded;
             private RectTransform _panel, _tab, _graphContent, _graphView, _detailContent;
@@ -204,7 +144,7 @@ namespace ImperiumOfMan
             private TMP_FontAsset _font;
             private int _screenWidth, _screenHeight;
 
-            internal void Initialize(QuestTrackerOwner owner)
+            internal void Initialize(SpaceGameMode owner)
             {
                 Owner = owner;
                 _font = Localization.GetActualFont();
@@ -320,13 +260,9 @@ namespace ImperiumOfMan
                 GetComponent<CanvasScaler>().scaleFactor = Mathf.Max(.35f, Mathf.Min(Screen.width / 1280f, Screen.height / 720f));
             }
 
-            private static bool QuestTrackerContextVisible() =>
-                UI.IsShowing<SpaceshipScreen>() &&
-                !UI.IsAnyShowing(typeof(SpaceshipScreen), typeof(MagnumModuleTechTreeWindow));
-
             private void Update()
             {
-                if (Owner == null || !Owner.gameObject.activeInHierarchy || !QuestTrackerEnabled)
+                if (Owner == null || !Owner.isActiveAndEnabled || !QuestTrackerEnabled)
                 { RemoveQuestTracker(); return; }
                 if (_screenWidth != Screen.width || _screenHeight != Screen.height)
                 {

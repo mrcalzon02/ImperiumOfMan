@@ -416,7 +416,8 @@ namespace ImperiumOfMan
         private static Mission BuildHeresyRaid(State state, Station station, HeresyMission m)
         {
             var record = Data.StoryMissions.GetRecord(m.Id);
-            var template = Data.ProcMissionTemplates.GetRecord(station.Record.MissionTemplateId);
+            var templateStation = m.TemplateStation == null ? station.Record : Data.Stations.GetRecord(m.TemplateStation);
+            var template = templateStation == null ? null : Data.ProcMissionTemplates.GetRecord(templateStation.MissionTemplateId);
             var sponsor = state.Get<Factions>().Get(HeresyCampaign.PlayerIdentity, logMissing: false);
             if (record == null || template == null || sponsor == null) return null;
             int tier = m.MaximumTier;

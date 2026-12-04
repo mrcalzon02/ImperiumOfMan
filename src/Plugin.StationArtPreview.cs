@@ -17,22 +17,19 @@ namespace ImperiumOfMan
         private static readonly Dictionary<string, string> FringeWorldModels = new()
         {
             ["iomFringeAshmouthRock"] = "iom_station_asteroid_imperial_tankfarm",
-            ["iomFringeWakescarRock"] = "iom_station_asteroid_imperial_relay",
-            ["iomFringeBlackglassRock"] = "iom_station_asteroid_imperial_relay",
-            ["iomFringeCopperJawRock"] = "iom_station_asteroid_imperial_mine",
             ["iomFringeSlagVigilRock"] = "iom_station_asteroid_chaos_forge",
-            ["iomFringeSaltCairnRock"] = "iom_station_asteroid_imperial_habitat",
-            ["iomFringeSumpChoirRock"] = "iom_station_asteroid_chaos_shrine",
-            ["iomFringeStoneDebtRock"] = "iom_station_asteroid_imperial_tankfarm",
             ["iomFringeBleachedMastRock"] = "iom_station_asteroid_imperial_relay",
-            ["iomFringeBloodTollRock"] = "iom_station_asteroid_imperial_relay",
-            ["iomFringeKedgeRock"] = "iom_station_asteroid_imperial_tankfarm",
-            ["iomFringeCinderLockRock"] = "iom_station_asteroid_chaos_forge",
-            ["iomFringeBlueRuinRock"] = "iom_station_asteroid_imperial_habitat",
-            ["iomFringeSableMileRock"] = "iom_station_asteroid_imperial_relay",
-            ["iomFringeHoundsRestRock"] = "iom_station_asteroid_imperial_habitat",
-            ["iomFringeEbonCrownRock"] = "iom_station_asteroid_imperial_relay",
+            ["iomFringeBlueRuinRock"] = "iom_station_asteroid_imperial_habitat"
         };
+
+        private static readonly (string Body, string Station, string Model, Vector3 Direction)[] OrbitalStationModels =
+        [
+            ("havoc", HavocStation, "iom_station_primaris_foundry_pattern", new(-1f, -.6f, .25f)),
+            ("havoc", NeithVault, "iom_station_asteroid_imperial_habitat", new(1f, -.6f, -.25f)),
+            ("venus", "iomVeiledGate", "iom_station_asteroid_chaos_shrine", new(-1f, -.6f, .25f)),
+            ("titan", BroadswordStation, "iom_station_phalanx_pattern", new(-1f, -.6f, .25f)),
+            ("titan", BlackMeridian, "iom_station_black_meridian_pattern", new(1f, -.6f, -.25f))
+        ];
 
         private sealed class StationWorldAsset
         {
@@ -282,23 +279,12 @@ namespace ImperiumOfMan
                 foreach (var body in spaceObjects)
                 {
                     if (body == null) continue;
-                    if (FringeWorldModels.TryGetValue(body.ID, out string art) ||
-                        TryGetRegionalStationModel(body.ID, out art))
-                    {
+                    if (FringeWorldModels.TryGetValue(body.ID, out string art))
                         ReplaceFringeWorldMesh(body, art);
-                        continue;
-                    }
-                    switch (body.ID)
+                    foreach (var attachment in OrbitalStationModels)
                     {
-                        case "titan":
-                            // Broadsword and Black Meridian now have their own
-                            // regional approach bodies. Never attach duplicate art
-                            // to Titan's native planet renderer.
-                            break;
-                        case "havoc":
-                            // The IOM Havoc facility has its own approach body;
-                            // leave the original native Havoc installation intact.
-                            break;
+                        if (attachment.Body == body.ID)
+                            AttachOrbitalWorldMesh(body, attachment.Station, attachment.Model, attachment.Direction, .22f);
                     }
                 }
             }
