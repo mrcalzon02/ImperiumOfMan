@@ -26,5 +26,32 @@ namespace ImperiumOfMan.QuestTracking
                 return null;
             return questKey;
         }
+
+        internal static string DescribeConditions(IEnumerable<NativeQuestCondition> conditions, string fallback)
+        {
+            var rows = conditions.ToArray();
+            var required = rows.Where(row => !row.IsAlternative).Select(row => row.Requirement.Label).ToList();
+            var alternatives = rows.Where(row => row.IsAlternative).Select(row => row.Requirement.Label).ToArray();
+            if (alternatives.Length > 0)
+            {
+                string choice = string.Join(" or ", alternatives);
+                required.Add(required.Count > 0 && alternatives.Length > 1 ? "(" + choice + ")" : choice);
+            }
+            return required.Count == 0 ? fallback : string.Join(" and ", required);
+        }
+
+        internal static QuestRequirementTruth CheckConditions(IEnumerable<NativeQuestCondition> conditions)
+        {
+            var rows = conditions.ToArray();
+            var required = rows.Where(row => !row.IsAlternative).Select(row => row.Truth).ToArray();
+            var alternatives = rows.Where(row => row.IsAlternative).Select(row => row.Truth).ToArray();
+            if (required.Contains(QuestRequirementTruth.Unmet) ||
+                (alternatives.Length > 0 && alternatives.All(value => value == QuestRequirementTruth.Unmet)))
+                return QuestRequirementTruth.Unmet;
+            if (required.Contains(QuestRequirementTruth.Unknown) ||
+                (alternatives.Length > 0 && !alternatives.Contains(QuestRequirementTruth.Met)))
+                return QuestRequirementTruth.Unknown;
+            return QuestRequirementTruth.Met;
+        }
     }
 }

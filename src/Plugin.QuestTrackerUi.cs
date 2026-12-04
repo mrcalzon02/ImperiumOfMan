@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Text;
 using HarmonyLib;
 using MGSC;
 using TMPro;
@@ -13,6 +14,7 @@ namespace ImperiumOfMan
 {
     public static partial class Plugin
     {
+        private const int QuestTrackerLayer = 29010;
         private static QuestTrackerWindow _questTrackerWindow;
         private static int _questTrackerClosedFrame = -1;
         private static float _questTrackerRetryAt;
@@ -32,7 +34,7 @@ namespace ImperiumOfMan
                 typeof(CanvasScaler), typeof(GraphicRaycaster));
             var canvas = root.GetComponent<Canvas>();
             canvas.renderMode = RenderMode.ScreenSpaceOverlay;
-            canvas.sortingOrder = 29010;
+            canvas.sortingOrder = QuestTrackerLayer;
             root.GetComponent<CanvasScaler>().uiScaleMode = CanvasScaler.ScaleMode.ConstantPixelSize;
             try
             {
@@ -83,6 +85,57 @@ namespace ImperiumOfMan
             public void OnPointerExit(PointerEventData e) => Exit?.Invoke();
         }
 
+        private sealed class QuestItemHover : MonoBehaviour, IPointerEnterHandler, IPointerExitHandler
+        {
+            internal BasePickupItemRecord Record;
+            internal BasePickupItem Item;
+            private TooltipFactory _factory;
+            private Canvas _tooltipCanvas;
+            private bool _previousOverrideSorting;
+            private int _previousSortingOrder;
+
+            public void OnPointerEnter(PointerEventData e)
+            {
+                if (_tooltipCanvas != null) return;
+                var factory = SingletonMonoBehaviour<TooltipFactory>.Instance;
+                var tooltip = factory == null ? null : factory.GetComponentInChildren<PropertiesTooltip>(true);
+                if (tooltip == null) return;
+                if (Item == null)
+                {
+                    factory.BuildItemTooltip(Record);
+                    tooltip.ForceRefresh(e.position);
+                }
+                else factory.BuildItemTooltip(Item, e.position);
+
+                _factory = factory;
+                _tooltipCanvas = tooltip.GetComponent<Canvas>();
+                if (_tooltipCanvas == null)
+                {
+                    var parentCanvas = tooltip.GetComponentInParent<Canvas>();
+                    _tooltipCanvas = tooltip.gameObject.AddComponent<Canvas>();
+                    if (parentCanvas != null)
+                        _tooltipCanvas.additionalShaderChannels = parentCanvas.additionalShaderChannels;
+                }
+                _previousOverrideSorting = _tooltipCanvas.overrideSorting;
+                _previousSortingOrder = _tooltipCanvas.sortingOrder;
+                _tooltipCanvas.overrideSorting = true;
+                _tooltipCanvas.sortingOrder = QuestTrackerLayer + 1;
+            }
+
+            public void OnPointerExit(PointerEventData e) => Clear();
+            private void OnDisable() => Clear();
+
+            private void Clear()
+            {
+                if (_factory != null) _factory.HideTooltip();
+                _factory = null;
+                if (_tooltipCanvas == null) return;
+                _tooltipCanvas.sortingOrder = _previousSortingOrder;
+                _tooltipCanvas.overrideSorting = _previousOverrideSorting;
+                _tooltipCanvas = null;
+            }
+        }
+
         // A viewport-sized graph root avoids ScrollRect's giant-content bounds
         // and clipping failure. Layout coordinates are projected into this
         // bounded root; the existing graph topology and node clicks are retained.
@@ -130,7 +183,7 @@ namespace ImperiumOfMan
             private string _focusedKey;
             private Vector2 _lastViewportSize;
             private int _visibleQuestCards;
-            private TextMeshProUGUI _count, _hover, _factionLabel, _statusLabel, _detail;
+            private TextMeshProUGUI _count, _hover, _factionLabel, _statusLabel;
             private TMP_InputField _search;
             private IReadOnlyList<QuestTrackerEntry> _catalog = Array.Empty<QuestTrackerEntry>();
             private readonly Dictionary<string, string> _canonicalKeys = new(StringComparer.Ordinal);
@@ -205,9 +258,6 @@ namespace ImperiumOfMan
                 var detail = Make(_panel, "Inspector", new Vector2(.72f, 0), new Vector2(1, 1));
                 detail.offsetMin = new Vector2(2, 41); detail.offsetMax = new Vector2(-10, -85);
                 _detailScroll = Scroll(detail, false, true, out _, out _detailContent);
-                _detail = Text(Stretch(_detailContent, "Quest details", 12, 10, 12, 10), "", 15, TextColor);
-                _detail.alignment = TextAlignmentOptions.TopLeft;
-                _detail.overflowMode = TextOverflowModes.Overflow;
                 _panel.gameObject.SetActive(false);
                 Scale();
             }
@@ -267,7 +317,12 @@ namespace ImperiumOfMan
                 if (_screenWidth != Screen.width || _screenHeight != Screen.height)
                 {
                     Scale();
-                    if (_expanded) { Canvas.ForceUpdateCanvases(); ApplyGraphViewport(); }
+                    if (_expanded)
+                    {
+                        Canvas.ForceUpdateCanvases();
+                        ApplyGraphViewport();
+                        ShowDetails(_catalog.FirstOrDefault(entry => entry.Key == _selected), preserveScroll: true);
+                    }
                 }
                 bool visible = QuestTrackerContextVisible();
                 if (!visible && _expanded) Close();
@@ -292,8 +347,7 @@ namespace ImperiumOfMan
                 {
                     var catalog = BuildQuestTrackerCatalog();
                     long revision = QuestTrackerApi.Revision;
-                    string signature = string.Join("\n", catalog.Select(q => q.Key + "|" + q.State.Status + "|" +
-                        q.State.Reason + "|" + string.Join(",", q.State.Requirements.OrderBy(x => x.Key).Select(x => x.Key + "=" + x.Value))));
+                    string signature = CatalogSignature(catalog);
                     if (!force && revision == _lastRevision && signature == _signature) return;
                     _lastRevision = revision; _signature = signature; _catalog = catalog;
                     _canonicalKeys.Clear();
@@ -316,6 +370,66 @@ namespace ImperiumOfMan
                     _hover.text = "Quest tracker data unavailable. Refresh to retry.";
                     Debug.LogWarning("[Cvar_ImperiumOfMan] Quest tracker refresh: " + error.Message);
                 }
+            }
+
+            private static string CatalogSignature(IReadOnlyList<QuestTrackerEntry> catalog)
+            {
+                var signature = new StringBuilder();
+                void Add(string value) => signature.Append(value.Length).Append(':').Append(value);
+                void AddGroups(IReadOnlyList<QuestRequirementGroup> groups, QuestState state)
+                {
+                    signature.Append(groups.Count).Append(';');
+                    foreach (var group in groups)
+                    {
+                        signature.Append((int)group.Mode).Append(';').Append(group.Requirements.Count).Append(';');
+                        foreach (var condition in group.Requirements)
+                        {
+                            Add(condition.Id);
+                            Add(condition.Label);
+                            Add(condition.RelatedQuestKey);
+                            signature.Append((int)condition.Kind).Append(';').Append((int)state.Truth(condition.Id)).Append(';');
+                        }
+                    }
+                }
+                void AddItems(IReadOnlyList<QuestTrackerItem> items)
+                {
+                    signature.Append(items.Count).Append(';');
+                    foreach (var item in items)
+                    {
+                        Add(item.ItemId);
+                        Add(item.Quantity ?? "");
+                        signature.Append(item.Item == null ? 0 :
+                            System.Runtime.CompilerServices.RuntimeHelpers.GetHashCode(item.Item)).Append(';');
+                    }
+                }
+                foreach (var entry in catalog)
+                {
+                    var q = entry.Definition;
+                    Add(entry.Key);
+                    Add(entry.ProviderId);
+                    Add(q.Title);
+                    Add(q.Campaign);
+                    Add(q.FactionId);
+                    Add(q.IconFactionId);
+                    Add(q.OpponentFactionId);
+                    Add(q.Issuer);
+                    Add(q.StationId);
+                    Add(q.Objective);
+                    Add(q.Details);
+                    Add(q.Rewards);
+                    Add(entry.State.Reason);
+                    Add(entry.Activation);
+                    Add(entry.Outcome);
+                    Add(entry.RewardPools);
+                    signature.Append(q.Order).Append(';').Append((int)entry.State.Status).Append(';')
+                        .Append(entry.NativeActivation).Append(';');
+                    AddGroups(q.RequirementGroups, entry.State);
+                    AddGroups(entry.CompletionGroups, entry.State);
+                    AddItems(entry.RequiredItems);
+                    AddItems(entry.RewardItems);
+                    AddItems(entry.PoolItems);
+                }
+                return signature.ToString();
             }
 
             private static string StateName(QuestDisplayStatus s) => s switch
@@ -345,7 +459,8 @@ namespace ImperiumOfMan
                 string search = _search.text ?? "";
                 var all = _catalog.Where(q => (filter.Length == 0 || q.Definition.FactionId == filter) &&
                     StateMatches(q.State.Status) && (search.Length == 0 || (q.Definition.Title + " " + q.Definition.Campaign +
-                    " " + QuestStationName(q.Definition.StationId)).IndexOf(search, StringComparison.OrdinalIgnoreCase) >= 0))
+                    " " + QuestStationName(q.Definition.StationId)).IndexOf(search, StringComparison.OrdinalIgnoreCase) >= 0 ||
+                    q.RewardPools.IndexOf(search, StringComparison.OrdinalIgnoreCase) >= 0))
                     .OrderBy(q => QuestFactionName(q.Definition.FactionId), StringComparer.OrdinalIgnoreCase)
                     .ThenBy(q => q.Definition.Campaign, StringComparer.Ordinal)
                     .ThenBy(q => q.Definition.Order == 0 ? int.MaxValue : q.Definition.Order)
@@ -447,7 +562,7 @@ namespace ImperiumOfMan
                     q.State.Status == QuestDisplayStatus.Available || q.State.Status == QuestDisplayStatus.Active) ?? page[0];
                 _focusedKey = selected.Key;
                 _focusOnLayout = !preserve;
-                ShowDetails(selected);
+                ShowDetails(selected, preserve);
                 Canvas.ForceUpdateCanvases();
                 ApplyGraphViewport();
             }
@@ -592,13 +707,14 @@ namespace ImperiumOfMan
                 var hover = rect.gameObject.AddComponent<QuestTrackerHover>();
                 hover.Enter = () =>
                 {
-                    var relevant = entry.State.Status == QuestDisplayStatus.Active
-                        ? entry.CompletionGroups.Concat(entry.Definition.RequirementGroups)
-                        : entry.Definition.RequirementGroups;
-                    var conditions = relevant.SelectMany(g => g.Requirements)
-                        .Where(c => entry.State.Truth(c.Id) != QuestRequirementTruth.Met)
-                        .Take(2).Select(c => (entry.State.Truth(c.Id) == QuestRequirementTruth.Unmet ? "Unmet: " : "Unknown: ") + c.Label);
-                    _hover.text = string.Join(" · ", new[] { entry.Definition.Title, entry.State.Reason }.Concat(conditions));
+                    bool active = entry.State.Status is QuestDisplayStatus.Active or QuestDisplayStatus.Available;
+                    var groups = active ? entry.CompletionGroups : entry.Definition.RequirementGroups;
+                    var condition = groups.SelectMany(g => g.Requirements)
+                        .FirstOrDefault(c => entry.State.Truth(c.Id) == QuestRequirementTruth.Unmet);
+                    string hint = condition?.Label ?? (active ? entry.Definition.Objective : entry.Activation);
+                    if (string.IsNullOrWhiteSpace(hint)) hint = entry.State.Reason;
+                    _hover.text = string.Join(" · ", new[] { entry.Definition.Title, FirstLine(hint) }
+                        .Where(s => !string.IsNullOrWhiteSpace(s)));
                 };
                 hover.Exit = () => _hover.text = "";
             }
@@ -611,49 +727,186 @@ namespace ImperiumOfMan
                 _graphItems.Add(new GraphItem { Rect = rect, Position = start, End = end, Segment = true });
             }
 
-            private void ShowDetails(QuestTrackerEntry entry)
+            private static string FirstLine(string value)
             {
+                int end = value.IndexOfAny(new[] { '\r', '\n' });
+                return end < 0 ? value : value.Substring(0, end);
+            }
+
+            private void ShowDetails(QuestTrackerEntry entry, bool preserveScroll = false)
+            {
+                float offset = preserveScroll && entry != null && entry.Key == _selected
+                    ? Mathf.Max(0, _detailContent.anchoredPosition.y) : 0;
                 _selected = entry?.Key;
-                if (entry == null) { _detail.text = "Select a quest."; return; }
-                var q = entry.Definition;
-                var text = new List<string>
+                for (int index = _detailContent.childCount - 1; index >= 0; index--)
                 {
-                    q.Title, StateName(entry.State.Status), entry.State.Reason, "",
-                    "Campaign: " + q.Campaign, "Faction: " + QuestFactionName(q.FactionId),
-                    "Opponent: " + QuestFactionName(q.OpponentFactionId),
-                    "Issuer: " + (q.Issuer.Length == 0 ? "Not exposed" : q.Issuer),
-                    "Location: " + QuestStationName(q.StationId), "",
-                    "OBJECTIVE", q.Objective.Length == 0 ? "Not exposed" : q.Objective,
-                    q.Details, "", "REWARDS", q.Rewards.Length == 0 ? "Not exposed" : q.Rewards, "",
-                    "UNLOCK REQUIREMENTS"
-                };
-                if (q.RequirementGroups.Count == 0) text.Add("Unlock requirements not exposed by the game or provider.");
-                AppendGroups(q.RequirementGroups);
-                if (entry.CompletionGroups.Count > 0)
-                {
-                    text.Add(""); text.Add("QUEST OBJECTIVES");
-                    AppendGroups(entry.CompletionGroups);
+                    var old = _detailContent.GetChild(index).gameObject;
+                    old.SetActive(false);
+                    Destroy(old);
                 }
-                void AppendGroups(IEnumerable<QuestRequirementGroup> groups)
+
+                Canvas.ForceUpdateCanvases();
+                const float inset = 12;
+                float width = Mathf.Max(100, _detailScroll.viewport.rect.width - inset * 2);
+                float y = 10;
+                foreach (var section in QuestDetailSections(entry))
+                {
+                    if (section.Text.Length > 0)
+                    {
+                        var rect = At(_detailContent, "Quest text", inset, y, width, 1);
+                        var label = Text(rect, section.Text, 15, TextColor);
+                        label.alignment = TextAlignmentOptions.TopLeft;
+                        label.overflowMode = TextOverflowModes.Overflow;
+                        float height = Mathf.Ceil(label.GetPreferredValues(section.Text, width, 0).y);
+                        rect.sizeDelta = new Vector2(width, height);
+                        y += height;
+                    }
+                    if (section.Items != null && section.Items.Count > 0)
+                        y = DrawQuestItems(section.Items, inset, y + 5, width, ReferenceEquals(section.Items, entry.RequiredItems));
+                    y += 11;
+                }
+                _detailContent.sizeDelta = new Vector2(0, Mathf.Max(80, y + 10));
+                float scrollable = _detailContent.rect.height - _detailScroll.viewport.rect.height;
+                _detailScroll.StopMovement();
+                _detailScroll.verticalNormalizedPosition = scrollable > 0 ? 1 - Mathf.Clamp01(offset / scrollable) : 1;
+            }
+
+            private float DrawQuestItems(IReadOnlyList<QuestTrackerItem> items, float inset, float y, float width, bool showNames)
+            {
+                const float box = 47, gap = 6;
+                int perRow = showNames ? 1 : Mathf.Max(1, Mathf.FloorToInt((width + gap) / (box + gap)));
+                int shown = 0;
+                var itemFactory = SingletonMonoBehaviour<ItemFactory>.Instance;
+                if (itemFactory == null) return y;
+                foreach (var item in items)
+                {
+                    if (string.IsNullOrEmpty(item.ItemId)) continue;
+                    var record = Data.Items.GetRecord(item.ItemId);
+                    var art = record as ItemRecord ?? (record as CompositeItemRecord)?.GetRecord<ItemRecord>();
+                    if (art?.ItemDesc == null) continue;
+                    var instance = item.Item as BasePickupItem;
+                    var descriptor = instance?.View<ItemContentDescriptor>() ?? art.ItemDesc;
+                    var sprite = itemFactory.ResolveIcon(descriptor, art.InventoryWidthSize);
+                    if (sprite == null) continue;
+
+                    float x = inset + shown % perRow * (box + gap);
+                    float top = y + shown / perRow * (box + gap);
+                    var tile = At(_detailContent, "Quest item " + item.ItemId, x, top, showNames ? width : box, box);
+                    Paint(tile, Background);
+                    Outline(tile, Border);
+                    var icon = At(tile, "Inventory sprite", 4, 4, box - 8, box - 8).gameObject.AddComponent<Image>();
+                    icon.sprite = sprite;
+                    icon.preserveAspect = true;
+                    icon.raycastTarget = false;
+                    if (showNames)
+                    {
+                        var label = Text(Stretch(tile, "Item name", box + 5, 3, 6, 3),
+                            QuestItemName(item.ItemId) + (string.IsNullOrEmpty(item.Quantity) ? "" : "\n" + item.Quantity),
+                            13, TextColor);
+                        label.alignment = TextAlignmentOptions.MidlineLeft;
+                    }
+                    else if (!string.IsNullOrEmpty(item.Quantity))
+                    {
+                        var amount = Text(Stretch(tile, "Item amount", 2, 1, 2, box - 15), item.Quantity, 10, Accent);
+                        amount.alignment = TextAlignmentOptions.BottomRight;
+                    }
+
+                    var hover = tile.gameObject.AddComponent<QuestItemHover>();
+                    hover.Record = record;
+                    hover.Item = instance;
+                    shown++;
+                }
+                return y + (shown + perRow - 1) / perRow * (box + gap);
+            }
+
+            private static string QuestDetails(QuestTrackerEntry entry) =>
+                string.Join("\n\n", QuestDetailSections(entry).Select(section => section.Text)).TrimEnd();
+
+            private static List<(string Text, IReadOnlyList<QuestTrackerItem> Items)> QuestDetailSections(QuestTrackerEntry entry)
+            {
+                var sections = new List<(string Text, IReadOnlyList<QuestTrackerItem> Items)>();
+                if (entry == null)
+                {
+                    sections.Add(("Select a quest.", null));
+                    return sections;
+                }
+                var q = entry.Definition;
+                var text = new List<string> { q.Title, StateName(entry.State.Status) };
+                Add(entry.State.Reason);
+                FinishSection();
+
+                if (!string.IsNullOrWhiteSpace(entry.Activation) || q.RequirementGroups.Count > 0)
+                {
+                    text.Add("HOW TO START");
+                    Add(entry.Activation);
+                    AppendGroups(q.RequirementGroups, entry.NativeActivation);
+                    FinishSection();
+                }
+                if (!string.IsNullOrWhiteSpace(q.Objective) || entry.CompletionGroups.Count > 0)
+                {
+                    text.Add("OBJECTIVES");
+                    Add(q.Objective);
+                    AppendGroups(entry.CompletionGroups, false);
+                    FinishSection();
+                }
+                AddSection("DETAILS", q.Details);
+                AddSection("QUEST ITEMS", null, entry.RequiredItems);
+                AddSection("OUTCOMES", entry.Outcome);
+                AddSection("REWARDS", q.Rewards, entry.RewardItems);
+                AddSection("REWARD POOLS", entry.RewardPools, entry.PoolItems);
+
+                AddMetadata("Campaign", q.Campaign);
+                if (q.FactionId.Length > 0) AddMetadata("Faction", QuestFactionName(q.FactionId));
+                if (q.OpponentFactionId.Length > 0) AddMetadata("Opponent", QuestFactionName(q.OpponentFactionId));
+                AddMetadata("Issuer", q.Issuer);
+                if (q.StationId.Length > 0) AddMetadata("Location", QuestStationName(q.StationId));
+                if (entry.ProviderId != "native") AddMetadata("Source", entry.ProviderId);
+                FinishSection();
+                return sections;
+
+                void Add(string value)
+                {
+                    if (!string.IsNullOrWhiteSpace(value)) text.Add(value);
+                }
+                void FinishSection(IReadOnlyList<QuestTrackerItem> items = null)
+                {
+                    if (text.Count == 0 && !(items?.Count > 0)) return;
+                    sections.Add((string.Join("\n", text), items));
+                    text.Clear();
+                }
+                void AddSection(string title, string value, IReadOnlyList<QuestTrackerItem> items = null)
+                {
+                    if (string.IsNullOrWhiteSpace(value) && !(items?.Count > 0)) return;
+                    text.Add(title);
+                    Add(value);
+                    FinishSection(items);
+                }
+                void AddMetadata(string title, string value)
+                {
+                    if (!string.IsNullOrWhiteSpace(value)) text.Add(title + " · " + value);
+                }
+                void AppendGroups(IEnumerable<QuestRequirementGroup> groups, bool nativeActivation)
                 {
                     foreach (var group in groups)
                     {
-                        text.Add(group.Mode == QuestRequirementMode.Any ? "ANY of:" : "ALL of:");
-                        foreach (var condition in group.Requirements)
+                        var rows = group.Requirements.Select(FormatCondition).Distinct(StringComparer.Ordinal).ToArray();
+                        if (rows.Length > 1)
+                            text.Add(group.Mode == QuestRequirementMode.Any ? "Any one of these" : "All of these");
+                        text.AddRange(rows);
+                    }
+
+                    string FormatCondition(QuestRequirement condition)
+                    {
+                        string status = entry.State.Truth(condition.Id) switch
                         {
-                            string mark = entry.State.Truth(condition.Id) switch
-                            { QuestRequirementTruth.Met => "Met", QuestRequirementTruth.Unmet => "Unmet", _ => "Unknown" };
-                            text.Add("  " + mark + " — " + condition.Label);
-                        }
+                            QuestRequirementTruth.Met => " (met)",
+                            QuestRequirementTruth.Unmet => " (pending)",
+                            _ when nativeActivation && condition.Kind == QuestRequirementKind.Branch => "",
+                            _ => " (progress unavailable)"
+                        };
+                        return "• " + condition.Label + status;
                     }
                 }
-                text.Add(""); text.Add("Source: " + entry.ProviderId);
-                _detail.text = string.Join("\n", text);
-                Canvas.ForceUpdateCanvases();
-                float width = Mathf.Max(140, _detailScroll.viewport.rect.width - 24);
-                float height = _detail.GetPreferredValues(_detail.text, width, 0).y;
-                _detailContent.sizeDelta = new Vector2(0, Mathf.Max(80, height + 30));
-                _detailScroll.verticalNormalizedPosition = 1;
             }
 
             private ScrollRect Scroll(RectTransform root, bool horizontal, bool vertical, out RectTransform viewport, out RectTransform content)

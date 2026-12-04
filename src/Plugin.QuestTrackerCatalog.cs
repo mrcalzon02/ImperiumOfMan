@@ -26,6 +26,7 @@ namespace ImperiumOfMan
         private sealed class KnownQuest
         {
             internal string Campaign, Issuer, Details;
+            internal string Activation, Outcome;
             internal int Order;
             internal readonly List<QuestRequirementGroup> Groups = new();
             internal readonly List<QuestRequirementGroup> CompletionGroups = new();
@@ -136,6 +137,7 @@ namespace ImperiumOfMan
                 prior = m;
             }
 
+            var authoredStories = new HashSet<string>(known.Keys, StringComparer.Ordinal);
             var nativeStrategies = BuildNativeQuestStrategies(game, known, offered);
             var external = QuestTrackerApi.ReadSnapshot();
             var augments = external.Where(x => !string.IsNullOrEmpty(x.Definition.NativeStoryId))
@@ -152,24 +154,26 @@ namespace ImperiumOfMan
                     // Preserve the real native key and the registered provider alias, if present.
                     known.TryGetValue(id, out var info);
                     info ??= new KnownQuest();
-                    AppendDeclaredQuestItems(info, record);
                     augments.TryGetValue(id, out var supplement);
                     var ext = supplement?.Definition;
                     string local = ext?.Id ?? "story";
                     string faction = record.BeneficiaryFactionId;
                     string station = offered.TryGetValue(id, out var mission) ? mission.StationId : record.StationId;
-                    string rewards = string.Join(", ", (record.PrizeItems ?? new List<string>())
-                        .Select(item => QuestLabel("item." + item + ".name", item)));
-                    var definition = new QuestDefinition(local, QuestLabel("story." + id + ".name", id),
+                    bool nativeActivation = supplement == null && !authoredStories.Contains(id);
+                    string launchBlock = nativeActivation ? DescribeNativeStoryLaunch(game, info, record, mission) : null;
+                    string rewards = string.IsNullOrEmpty(ext?.Rewards) ? QuestStoryRewards(record, mission) : ext.Rewards;
+                    string objective = string.IsNullOrEmpty(ext?.Objective) ? DescribeStoryObjectives(record) : ext.Objective;
+                    var definition = new QuestDefinition(local, QuestLabel("story." + id + ".name",
+                        id == "tutorial_1_defense" ? "Defend the Magnum" : id),
                         factionId: faction, campaign: !string.IsNullOrEmpty(ext?.Campaign) ? ext.Campaign : info?.Campaign ?? QuestFactionName(faction),
                         issuer: !string.IsNullOrEmpty(ext?.Issuer) ? ext.Issuer : info?.Issuer, stationId: station,
-                        objective: QuestLabel("story." + id + ".objective0", QuestLabel("story." + id + ".desc", "")),
+                        objective: objective,
                         details: !string.IsNullOrEmpty(ext?.Details) ? ext.Details : info.Details, rewards: rewards, nativeStoryId: id,
                         opponentFactionId: record.VictimFactionId, iconFactionId: ext?.IconFactionId,
                         order: ext != null && ext.Order > 0 ? ext.Order : info?.Order ?? 0,
                         requirements: ext != null ? ext.RequirementGroups : info?.Groups);
                     QuestDisplayStatus status = supplement?.State.Status ?? info?.Status ?? QuestDisplayStatus.Unknown;
-                    string reason = supplement?.State.Reason ?? info?.Reason ?? "Native activation conditions not exposed by the tracker.";
+                    string reason = supplement?.State.Reason ?? info.Reason;
                     var truth = supplement != null ? supplement.State.Requirements.ToDictionary(p => p.Key, p => p.Value, StringComparer.Ordinal) :
                         info?.Truth ?? new Dictionary<string, QuestRequirementTruth>(StringComparer.Ordinal);
                     // Native completion and the actual current offer take precedence over supplemental claims.
@@ -178,14 +182,21 @@ namespace ImperiumOfMan
                     else if (mission != null)
                     {
                         status = mission.IsBlocked ? QuestDisplayStatus.Blocked : QuestDisplayStatus.Available;
-                        reason = mission.IsBlocked ? (info?.Reason ?? "The native game marks this mission blocked.") : "Currently offered by the game.";
+                        reason = mission.IsBlocked ? launchBlock ?? "The operation is temporarily blocked at " + QuestStationName(station) + "."
+                            : launchBlock ?? "Open the operation at " + QuestStationName(station) + ".";
                     }
                     else if (status != QuestDisplayStatus.Completed && !string.IsNullOrEmpty(station) &&
-                        stations.Get(station, logMissing: false) == null && status == QuestDisplayStatus.Eligible)
-                    { status = QuestDisplayStatus.Blocked; reason = "Target station is not currently available."; }
+                        status == QuestDisplayStatus.Eligible &&
+                        (stations.Get(station, logMissing: false) == null || StationSystem.IsStationDeleted(stations, station)))
+                    { status = QuestDisplayStatus.Blocked; reason = QuestStationName(station) + " is currently unavailable."; }
                     result.Add(new QuestTrackerEntry(QuestTrackerApi.NativeKey(id), supplement?.ProviderId ?? "native",
                         definition, new QuestState(local, status, reason, truth),
-                        supplement == null ? info.CompletionGroups : null));
+                        supplement == null ? info.CompletionGroups : null, nativeActivation,
+                        nativeActivation ? info.Activation : null, nativeActivation ? info.Outcome : null,
+                        rewardPools: supplement == null ? QuestStoryRewardPools(record, mission) : null,
+                        requiredItems: QuestStoryRequiredItems(record),
+                        rewardItems: string.IsNullOrEmpty(ext?.Rewards) ? QuestStoryRewardItems(record, mission) : null,
+                        poolItems: supplement == null ? QuestStoryPoolItems(record, mission) : null));
                     if (supplement != null) used.Add(supplement.Key);
                 }
                 catch (ArgumentException error)

@@ -125,11 +125,28 @@ namespace ImperiumOfMan.QuestTracking
         public QuestDefinition Definition { get; }
         public QuestState State { get; }
         internal IReadOnlyList<QuestRequirementGroup> CompletionGroups { get; }
+        internal bool NativeActivation { get; }
+        internal string Activation { get; }
+        internal string Outcome { get; }
+        internal string RewardPools { get; }
+        internal IReadOnlyList<QuestTrackerItem> RequiredItems { get; }
+        internal IReadOnlyList<QuestTrackerItem> RewardItems { get; }
+        internal IReadOnlyList<QuestTrackerItem> PoolItems { get; }
         internal QuestTrackerEntry(string key, string providerId, QuestDefinition definition, QuestState state,
-            IEnumerable<QuestRequirementGroup> completionGroups = null)
+            IEnumerable<QuestRequirementGroup> completionGroups = null, bool nativeActivation = false,
+            string activation = null, string outcome = null, string rewardPools = null,
+            IReadOnlyList<QuestTrackerItem> requiredItems = null, IReadOnlyList<QuestTrackerItem> rewardItems = null,
+            IReadOnlyList<QuestTrackerItem> poolItems = null)
         {
             Key = key; ProviderId = providerId; Definition = definition; State = state;
             CompletionGroups = Array.AsReadOnly((completionGroups ?? Enumerable.Empty<QuestRequirementGroup>()).ToArray());
+            NativeActivation = nativeActivation;
+            Activation = activation ?? string.Empty;
+            Outcome = outcome ?? string.Empty;
+            RewardPools = rewardPools ?? string.Empty;
+            RequiredItems = requiredItems ?? Array.Empty<QuestTrackerItem>();
+            RewardItems = rewardItems ?? Array.Empty<QuestTrackerItem>();
+            PoolItems = poolItems ?? Array.Empty<QuestTrackerItem>();
         }
     }
 

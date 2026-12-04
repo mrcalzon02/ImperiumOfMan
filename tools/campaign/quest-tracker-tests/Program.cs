@@ -51,6 +51,17 @@ NativeQuestConditionGroups.Pack(rows, groups, truth);
 Require(groups.Count == 2 && groups[0].Mode == QuestRequirementMode.All && groups[1].Mode == QuestRequirementMode.Any,
     "Native AND with one OR group");
 Require(groups[1].Requirements.Count == 2 && truth["option_b"] == QuestRequirementTruth.Met, "Native alternatives retained");
+Require(NativeQuestPresentation.DescribeConditions(rows, "") == "Required standing and (Route A or Route B)",
+    "Activation text preserves both the required action and the choice");
+Require(NativeQuestPresentation.CheckConditions(rows) == QuestRequirementTruth.Met,
+    "One completed alternative and all mandatory conditions make progress possible");
+Require(NativeQuestPresentation.CheckConditions(rows.Take(2)) == QuestRequirementTruth.Unmet,
+    "An unmet alternative does not activate the next stage");
+Require(NativeQuestPresentation.CheckConditions(new[]
+{
+    rows[1],
+    new NativeQuestCondition(rows[2].Requirement, QuestRequirementTruth.Unknown, true)
+}) == QuestRequirementTruth.Unknown, "Unrecorded branch progress stays unknown");
 Require(QuestTrackerApi.NativeStrategyKey("step", "strategy", false) != QuestTrackerApi.NativeStrategyKey("step", "strategy", true),
     "Entry and resolution keys differ");
 Require(QuestTrackerApi.NativeStrategyKey("ab", "c", false) != QuestTrackerApi.NativeStrategyKey("a", "bc", false),
